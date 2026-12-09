@@ -3,7 +3,8 @@
    Ground: paper (matches the product photography) · Stage: warm ink/crimson
    One accent: arch yellow. Display: Archivo condensed. Serif word: Instrument.
    ========================================================================== */
-html, body { background: #f4ebdd; }
+html { background: #1c0a07; }
+body { background: #f4ebdd; }
 
 :root {
   --paper: #f4ebdd;
@@ -470,6 +471,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 thead th { text-align: left; font: 500 0.68rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 0 0 0.9rem; border-bottom: 1px solid var(--text); }
 thead th:not(:first-child), td { text-align: right; }
 tbody th, td { padding: 0.95rem 0; border-bottom: 1px solid var(--line); }
+thead th:not(:first-child), td { padding-left: clamp(1.75rem, 5vw, 2.75rem); white-space: nowrap; }
+tbody th { padding-right: 0.5rem; }
 tbody th { text-align: left; font-weight: 600; }
 tbody th a { text-decoration: none; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size 0.35s var(--ease-out); }
 @media (hover: hover) { tbody th a:hover { background-size: 100% 2px; } tbody tr:hover { background: rgb(255 255 255 / 0.35); } }
@@ -491,80 +494,18 @@ td:last-child { font-weight: 700; }
 .faq__item[open] .faq__icon::after { transform: rotate(0deg); }
 .faq__item p { padding: 0 4rem 1.6rem 0; color: var(--muted); max-width: 70ch; }
 
-/* ---------- footer: winter Helsinki, line art on ink ---------- */
-.foot { position: relative; background: var(--ink); color: rgb(251 244 231 / 0.72); border-radius: 48px 48px 0 0; overflow: hidden; font-size: 0.92rem; }
-.foot::before { /* faint warm sky behind the skyline */
-  content: ""; position: absolute; inset: auto 0 0 0; height: 70%;
-  background: radial-gradient(80% 60% at 60% 100%, rgb(122 28 16 / 0.55), transparent 70%);
-  pointer-events: none;
-}
-.foot__top { position: relative; z-index: 2; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 2.5rem 3rem; padding: clamp(3.5rem, 6vw, 5.5rem) 0 1rem; }
-.foot__brand { display: flex; align-items: center; gap: 0.55rem; color: var(--cream); font: 900 1.5rem/1 var(--display); font-stretch: 80%; }
-.foot__brand em, .foot__h { font-style: normal; }
-.foot__tag { margin-top: 1rem; max-width: 22rem; font-size: 1rem; color: rgb(251 244 231 / 0.82); }
-.foot__actions { margin-top: 1.6rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+/* ---------- footer ---------- */
+.foot { background: var(--ink); color: rgb(251 244 231 / 0.7); padding: 4rem 0 0; overflow: hidden; border-radius: 48px 48px 0 0; font-size: 0.9rem; }
+.foot__grid { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 2.5rem; }
+.foot__grid p + p { margin-top: 0.8rem; }
+.foot__brand { display: flex; align-items: center; gap: 0.55rem; color: var(--cream); font: 900 1.3rem/1 var(--display); font-stretch: 80%; margin-bottom: 1rem; }
+.foot__links { display: grid; gap: 0.8rem; justify-items: start; align-content: start; }
+.foot__links a:not(.lang) { text-decoration: none; color: var(--cream); }
 .lang--foot { font-family: var(--sans); letter-spacing: -0.01em; font-size: 0.88rem; font-weight: 600; }
-.foot__up { color: var(--cream); text-decoration: none; font-weight: 500; }
-.foot__up span { display: inline-block; transition: transform 0.3s var(--ease-pop); }
-@media (hover: hover) { .foot__up:hover span { transform: translateY(-3px); } }
-.foot__h { margin-bottom: 1rem; font: 500 0.7rem/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
-.foot__col ul { display: grid; gap: 0.55rem; }
-.foot__col a { color: rgb(251 244 231 / 0.82); text-decoration: none; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1px no-repeat; transition: background-size 0.35s var(--ease-out), color 0.2s; }
-@media (hover: hover) { .foot__col a:hover { color: var(--cream); background-size: 100% 1px; } }
-.foot__col p + p { margin-top: 0.9rem; }
-.foot__updated { display: flex; align-items: center; gap: 0.5rem; font: 500 0.72rem/1 var(--mono); letter-spacing: 0.1em; color: rgb(251 244 231 / 0.55); }
-.foot__updated .dot { width: 7px; height: 7px; border-radius: 50%; background: #6fd06f; box-shadow: 0 0 0 4px rgb(111 208 111 / 0.18); }
-
-.foot__scene { position: relative; aspect-ratio: 1600 / 520; min-height: 300px; margin-top: -1rem; }
-.foot__word {
-  position: absolute; left: 0; right: 0; bottom: 15%; z-index: 0; text-align: center;
-  font: 900 30vw/0.8 var(--display); font-stretch: 62%; letter-spacing: -0.05em; color: var(--accent);
-  text-shadow: 0 0 80px rgb(255 188 13 / 0.25);
-}
-.foot__word span { display: inline-block; will-change: transform; }
-.scene { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
-.scene .ln path, .scene .ln rect, .scene .ln circle { fill: var(--ink); stroke: rgb(251 244 231 / 0.86); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.scene .hatch-line { stroke: rgb(251 244 231 / 0.32); stroke-width: 1; fill: none; }
-.scene .ln .snow { fill: var(--cream); stroke: none; }
-.scene .ln .dome { fill: #d9a032; }
-.scene .ln .win { fill: var(--accent); stroke: none; }
-.scene .ln path.win { fill: none; stroke: var(--accent); stroke-width: 3; }
-.scene .ln .lit { fill: rgb(255 188 13 / 0.9); }
-.scene .ln .bag { fill: var(--accent); stroke: none; }
-.scene .ln .accent { stroke: var(--accent); }
-.scene .ln .water, .scene .ln .rail { fill: none; stroke: rgb(251 244 231 / 0.5); }
-.scene .ln .arches { fill: none; stroke: var(--accent); stroke-width: 5; filter: drop-shadow(0 0 6px rgb(255 188 13 / 0.8)); }
-.scene .glow { animation: glow 3.2s ease-in-out infinite; }
-.scene .ground { fill: var(--paper); }
-.scene .ground-line { fill: none; stroke: rgb(251 244 231 / 0.9); stroke-width: 2; }
-.scene .wheel { transform-box: view-box; transform-origin: 1000px 236px; animation: spin 80s linear infinite; }
-.scene .twinkle { animation: flicker 4s ease-in-out infinite; }
-.scene .twinkle.d2 { animation-delay: -1.3s; animation-duration: 5.5s; }
-.scene .twinkle.d3 { animation-delay: -2.6s; animation-duration: 3.4s; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes flicker { 0%, 100% { opacity: 1; } 45% { opacity: 0.35; } 55% { opacity: 0.9; } }
-@keyframes glow { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
-
-.foot__snow { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
-.foot__snow i {
-  position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
-  background: rgb(251 244 231 / 0.85); animation: snow var(--d) linear infinite; animation-delay: var(--t);
-}
-@keyframes snow { to { transform: translate3d(30px, 600px, 0); opacity: 0.2; } }
-
-.foot__legal { position: absolute; left: 1rem; right: 1rem; width: auto; margin: 0; bottom: 0.9rem; z-index: 3; text-align: center; font-size: 0.74rem; color: rgb(36 21 14 / 0.62); }
-
-@media (max-width: 900px) { .foot__top { grid-template-columns: 1fr 1fr; } .foot__intro { grid-column: 1 / -1; } }
-@media (max-width: 767px) {
-  .foot__scene { aspect-ratio: auto; height: 320px; overflow: hidden; }
-  .scene { left: 50%; width: auto; height: 100%; aspect-ratio: 1600 / 520; translate: -58% 0; }
-  .foot__word { font-size: 38vw; bottom: 22%; }
-  .foot__legal { font-size: 0.62rem; bottom: 0.5rem; padding-inline: 1rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene .wheel, .scene .twinkle, .scene .glow, .foot__snow i { animation: none; }
-  .foot__snow { display: none; }
-}
+.foot .fine { color: rgb(251 244 231 / 0.45); }
+.foot__word { margin-top: 3rem; line-height: 0.72; text-align: center; }
+.foot__word span { display: block; font: 900 33vw/0.72 var(--display); font-stretch: 62%; letter-spacing: -0.05em; color: var(--accent); translate: 0 12%; }
+@media (max-width: 767px) { .foot__grid { grid-template-columns: 1fr; } }
 
 /* ==========================================================================
    Reveals: hidden only once JS is known to be running
