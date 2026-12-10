@@ -58,6 +58,7 @@
 
   // ---------- helpers ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tm = (s) => esc(s).replace(/[®™]/g, (m) => `<sup class="tm">${m}</sup>`); // visible names only
   const money = (v) => (lang === 'fi' ? v.toFixed(2).replace('.', ',') + ' €' : '€' + v.toFixed(2));
   const abs = (path) => location.origin + ROOT + path;
   const item = (id) => D.items[id];
@@ -235,7 +236,7 @@
         <div class="ord-sheet__head">
           ${it.img ? `<img src="${esc(ROOT + it.img)}" alt="" width="96" height="96">` : ''}
           <div><p class="ord-eyebrow">${esc(D.cats[it.c][lang])}${it.k ? ' · ' + it.k + ' ' + T.kcal : ''}</p>
-          <h2 class="ord-title" id="ord-sheet-t">${esc(it[lang])}</h2>
+          <h2 class="ord-title" id="ord-sheet-t">${tm(it[lang])}</h2>
           <p class="ord-price">${p != null ? money(p) : T.priceNa}${was ? ` <s>${money(was)}</s>` : ''}</p></div>
           <button class="ord-x" type="button" data-close aria-label="${T.close}">${icon.x}</button>
         </div>
@@ -294,7 +295,7 @@
     const mods = modsText(l);
     return `<li class="ord-line">
       <div class="ord-line__main">
-        <p class="ord-line__name">${esc(nameOf(l.id))} <span>${variantLabel(l)}</span></p>
+        <p class="ord-line__name">${tm(nameOf(l.id))} <span>${variantLabel(l)}</span></p>
         ${mods ? `<p class="ord-line__mods">${esc(mods)}</p>` : ''}
         ${readOnly ? `<p class="ord-line__q">× ${l.q}</p>` : `<div class="ord-step ord-step--sm">
           <button type="button" data-dq="-1" data-i="${i}" aria-label="${T.less}">${icon.minus}</button><output>${l.q}</output>
@@ -389,7 +390,7 @@
     ];
     shareD.setAttribute('aria-labelledby', 'ord-share-t');
     shareD.innerHTML = `
-      <div class="ord-drawer__head"><h2 class="ord-title" id="ord-share-t">${T.shareTitle}: ${esc(s.title)}</h2>
+      <div class="ord-drawer__head"><h2 class="ord-title" id="ord-share-t">${T.shareTitle}: ${tm(s.title)}</h2>
         <button class="ord-x" type="button" data-close aria-label="${T.close}">${icon.x}</button></div>
       ${navigator.share ? `<button class="ord-primary" type="button" data-native>${T.nativeShare}</button>` : ''}
       <div class="ord-share__grid">

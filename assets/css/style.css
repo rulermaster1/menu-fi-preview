@@ -591,6 +591,7 @@ td:last-child { font-weight: 700; }
 .ip__grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; margin: 0; }
 .ip__head { display: grid; gap: 1.1rem; justify-items: start; }
 .ip__title { font: 900 clamp(2.6rem, 6vw, 5.2rem)/0.9 var(--display); font-stretch: 66%; letter-spacing: -0.025em; text-transform: uppercase; }
+.ip__title em { margin-left: 0.18em; }
 .ip__title em { display: inline-block; font: italic 400 0.9em/0.8 var(--serif); font-stretch: normal; text-transform: none; color: #8a5300; letter-spacing: -0.01em; }
 .ip__lead { font-size: clamp(1.05rem, 1.4vw, 1.2rem); max-width: 40rem; }
 .ip__desc { color: var(--muted); max-width: 40rem; }
@@ -745,6 +746,9 @@ td:last-child { font-weight: 700; }
 .ord-share__btn--email { background: #8a5300; } .ord-share__btn--facebook { background: #1b5fc2; } .ord-share__btn--x { background: #111; }
 .ord-toast { position: fixed; left: 50%; bottom: 5.2rem; z-index: 2147483647; translate: -50% 0; padding: 0.7rem 1.1rem; border-radius: 999px; background: var(--ink); color: var(--cream); font-weight: 600; font-size: 0.9rem; opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s var(--ease-out); pointer-events: none; }
 .ord-toast.is-on { opacity: 1; transform: none; }
+
+/* ® / ™: small and up in the corner of the name (build.py small_marks, order.js tm) */
+.tm { font-size: 0.42em; line-height: 0; vertical-align: 0.95em; margin-left: 0.04em; letter-spacing: 0; font-weight: inherit; }
 
 /* Frosted glass (backdrop-filter) is expensive on phones, especially Firefox: desktop + mouse only. */
 @media (hover: hover) and (pointer: fine) {
