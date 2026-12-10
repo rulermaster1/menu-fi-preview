@@ -550,6 +550,59 @@ td:last-child { font-weight: 700; }
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
 
+/* ==========================================================================
+   Item pages (/big-mac-hinta/ …): price, nutrition, allergens, category comparison
+   ========================================================================== */
+.item__name a { color: inherit; text-decoration: none; }
+.item__name a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; text-decoration-color: var(--accent); }
+.ip-body { background: var(--paper); }
+.ip { padding: 7.5rem 0 4rem; display: grid; gap: clamp(2.5rem, 5vw, 4rem); }
+.ip__crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; font: 500 0.72rem/1.4 var(--mono); letter-spacing: 0.06em; color: var(--muted); }
+.ip__crumbs li + li::before { content: "›"; margin-right: 0.4rem; }
+.ip__crumbs a { text-decoration: none; }
+.ip__crumbs a:hover { color: var(--text); text-decoration: underline; }
+.ip__grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; margin: 0; }
+.ip__head { display: grid; gap: 1.1rem; justify-items: start; }
+.ip__title { font: 900 clamp(2.6rem, 6vw, 5.2rem)/0.9 var(--display); font-stretch: 66%; letter-spacing: -0.025em; text-transform: uppercase; }
+.ip__title em { display: inline-block; font: italic 400 0.9em/0.8 var(--serif); font-stretch: normal; text-transform: none; color: #b07a00; letter-spacing: -0.01em; }
+.ip__lead { font-size: clamp(1.05rem, 1.4vw, 1.2rem); max-width: 40rem; }
+.ip__desc { color: var(--muted); max-width: 40rem; }
+.ip__prices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ip__prices .price { padding: 0.7rem 1rem; }
+.ip__prices .price b { font-size: 1.35rem; }
+.ip__stats { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; }
+.ip__stats li { display: grid; gap: 0.3rem; }
+.ip__stats b { font: 900 clamp(1.8rem, 3vw, 2.6rem)/0.9 var(--display); font-stretch: 70%; font-variant-numeric: tabular-nums; }
+.ip__stats span { font: 500 0.68rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ip__photo { margin: 0; display: grid; gap: 0.6rem; }
+.ip__photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-card); background: var(--paper-2); }
+.ip__photo--icon { aspect-ratio: 4 / 3; place-items: center; border-radius: var(--r-card); background: var(--paper-2); color: var(--text); }
+.ip__photo--icon svg { width: 28%; height: auto; opacity: 0.85; }
+.ip__cols { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+.ip__block { display: grid; gap: 1rem; align-content: start; }
+.ip__h { font: 900 clamp(1.6rem, 3vw, 2.4rem)/0.95 var(--display); font-stretch: 70%; text-transform: uppercase; letter-spacing: -0.015em; }
+.ip__table td, .ip__table th { white-space: normal; }
+.ip__table tbody th { font-weight: 500; }
+.ip__table tr.is-me th, .ip__table tr.is-me td { font-weight: 800; background: rgb(255 188 13 / 0.18); }
+.ip__table tr.is-me th { padding-left: 0.6rem; }
+.ip__table a { text-decoration: none; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size 0.35s var(--ease-out); }
+.ip__table a:hover { background-size: 100% 2px; }
+.ip__table--wide td { white-space: nowrap; }
+.ip__allerg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.ip__allerg-row b { margin-right: 0.3rem; }
+.ip__allerg-row .tag { font-size: 0.72rem; padding: 0.45rem 0.65rem; }
+.tag--soft { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.ip .faq__list { margin-top: 0.4rem; }
+.ip__src { max-width: 70ch; }
+@media (max-width: 767px) {
+  .ip { padding-top: 6rem; }
+  .ip__grid, .ip__cols { grid-template-columns: 1fr; }
+  .ip__photo { order: -1; }
+  .ip__photo--icon { aspect-ratio: 16 / 9; }
+  .ip__compare { overflow-x: auto; }
+  .ip__table { font-size: 0.86rem; }
+}
+
 /* Frosted glass (backdrop-filter) is expensive on phones, especially Firefox: desktop + mouse only. */
 @media (hover: hover) and (pointer: fine) {
   .nav { background: rgb(28 10 7 / 0.35); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
