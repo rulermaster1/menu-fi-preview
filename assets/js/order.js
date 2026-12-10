@@ -18,15 +18,16 @@
       edit: 'Muokkaa', less: 'Vähennä', more: 'Lisää', close: 'Sulje', without: 'Ilman', note: 'Lisätoive',
       notePh: 'esim. kastike erikseen', listPrice: 'Normaalihinnat', discounts: 'Alennukset', total: 'Yhteensä (arvio)',
       items: (n) => `${n} ${n === 1 ? 'tuote' : 'tuotetta'}`, unpriced: (n) => `+ ${n} ${n === 1 ? 'tuote' : 'tuotetta'}, joiden hinta tarkistetaan ravintolassa`,
-      priceNa: 'hinta ravintolassa', share: 'Jaa lista', copyText: 'Kopioi tekstinä', copyMsg: 'Kopioi viestinä', clear: 'Tyhjennä',
+      priceNa: 'hinta ravintolassa', share: 'Jaa lista', copyText: 'Kopioi koko lista', copyMsg: 'Kopioi chat-viesti', clear: 'Tyhjennä',
       clearSure: 'Tyhjennä varmasti?', copied: 'Kopioitu', addedToast: 'Lisätty tilauslistaan', updatedToast: 'Päivitetty',
       useShared: 'Käytä tätä listaa', mergeShared: 'Lisää omaan listaan', sharedNote: 'Joku jakoi sinulle tämän tilauslistan.',
       disclaimerH: 'Tämä ei ole tilaus',
       disclaimer: "Tämä on vain muistilista. Mitään ei lähetetä McDonald'sille tai ravintolaan, eikä tällä sivulla makseta mitään. Tilaa virallisesta McDonald's-sovelluksesta, McDonald'sin verkkosivuilta, ravintolasta tai kuljetuspalvelusta. Hinnat ovat arvioita yhden ravintolan kotiinkuljetushinnoista ja voivat poiketa. menu.fi ei ole millään tavalla sidoksissa McDonald'siin.",
       orderOfficial: 'Tilaa virallisesti', app: "McDonald's-sovellus", appPage: 'Sovellus (mcdonalds.com)', delivery: 'McDelivery', wolt: 'Wolt',
       itemPage: 'Tuotesivu', official: 'mcdonalds.com', shareItem: 'Jaa tuote', shareTitle: 'Jaa',
-      nativeShare: 'Jaa…', whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'Tekstiviesti', email: 'Sähköposti', facebook: 'Facebook',
+      nativeShare: 'Jaa…', whatsapp: 'WhatsApp', sms: 'Tekstiviesti', email: 'Sähköposti', facebook: 'Facebook',
       x: 'X', copyLink: 'Kopioi linkki', fabAria: 'Avaa tilauslista',
+      copyHint: 'Koko lista = jokainen rivi hintoineen ja yhteissumma. Chat-viesti = lyhyt viesti kaverille.',
       ing: { pickles: 'suolakurkku', onion: 'sipuli', cheese: 'juusto', lettuce: 'salaatti', tomato: 'tomaatti', bacon: 'pekoni', sauce: 'kastike' },
       textHead: 'Tilauslista (menu.fi)', textFoot: "Arvio – ei oikea tilaus. Tilaa McDonald's-sovelluksesta tai mcdonalds.com/fi.",
       msgHead: 'Hei! Tässä Mäkkäri-tilaukseni:', msgTotal: (t) => `Yhteensä noin ${t}.`, msgLink: 'Lista ja hinnat:',
@@ -42,15 +43,16 @@
       edit: 'Edit', less: 'Decrease', more: 'Increase', close: 'Close', without: 'No', note: 'Request',
       notePh: 'e.g. sauce on the side', listPrice: 'Regular prices', discounts: 'Discounts', total: 'Total (estimate)',
       items: (n) => `${n} ${n === 1 ? 'item' : 'items'}`, unpriced: (n) => `+ ${n} ${n === 1 ? 'item' : 'items'} priced at the restaurant`,
-      priceNa: 'price at restaurant', share: 'Share list', copyText: 'Copy as text', copyMsg: 'Copy as message', clear: 'Clear',
+      priceNa: 'price at restaurant', share: 'Share list', copyText: 'Copy full list', copyMsg: 'Copy chat message', clear: 'Clear',
       clearSure: 'Really clear?', copied: 'Copied', addedToast: 'Added to order list', updatedToast: 'Updated',
       useShared: 'Use this list', mergeShared: 'Add to my list', sharedNote: 'Someone shared this order list with you.',
       disclaimerH: 'This is not an order',
       disclaimer: "This is only a checklist. Nothing is sent to McDonald's or a restaurant, and nothing is paid on this site. Order in the official McDonald's app, on McDonald's website, at a restaurant or through a delivery service. Prices are estimates based on one restaurant's delivery prices and may differ. menu.fi is not affiliated with McDonald's in any way.",
       orderOfficial: 'Order officially', app: "McDonald's app", appPage: 'App (mcdonalds.com)', delivery: 'McDelivery', wolt: 'Wolt',
       itemPage: 'Item page', official: 'mcdonalds.com', shareItem: 'Share item', shareTitle: 'Share',
-      nativeShare: 'Share…', whatsapp: 'WhatsApp', telegram: 'Telegram', sms: 'Text message', email: 'Email', facebook: 'Facebook',
+      nativeShare: 'Share…', whatsapp: 'WhatsApp', sms: 'Text message', email: 'Email', facebook: 'Facebook',
       x: 'X', copyLink: 'Copy link', fabAria: 'Open order list',
+      copyHint: 'Full list = every line with prices and the total. Chat message = a short note for a friend.',
       ing: { pickles: 'pickles', onion: 'onion', cheese: 'cheese', lettuce: 'lettuce', tomato: 'tomato', bacon: 'bacon', sauce: 'sauce' },
       textHead: 'Order list (menu.fi)', textFoot: "Estimate – not a real order. Order in the McDonald's app or at mcdonalds.com/fi.",
       msgHead: "Hi! Here's my McDonald's order:", msgTotal: (t) => `About ${t} in total.`, msgLink: 'List and prices:',
@@ -386,39 +388,58 @@
     if (location.hash.startsWith('#order=')) history.replaceState(null, '', location.pathname + location.search);
   }
 
-  // ---------- share sheet ----------
+  // ---------- share sheet: round icon buttons with the name underneath ----------
+  const SHARE_ICONS = {
+    native: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19.2L4 20z"/><path d="M9.2 8.6c.2 2.6 2.3 5 5.2 5.9l1.1-1.2-1.6-.9-.8.7c-1-.4-1.9-1.3-2.3-2.3l.7-.8-.9-1.6-1.4.2z" fill="currentColor" stroke="none"/></svg>',
+    sms: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="3"/></svg>',
+    email: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 7 8.5-7"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24"><path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4A21 21 0 0 0 15.3 4c-2.3 0-3.9 1.4-3.9 4v2.5H8.8v3h2.6V21" fill="currentColor" stroke="none"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke-width="2.4"/></svg>',
+    link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+    text: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+    message: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg>',
+  };
   function openShare(s) {
     const enc = encodeURIComponent;
-    const links = [
-      ['whatsapp', `https://wa.me/?text=${enc(s.message)}`, true],
-      ['telegram', `https://t.me/share/url?url=${enc(s.url)}&text=${enc(s.message.replace(s.url, '').trim())}`, true],
-      ['sms', `sms:?&body=${enc(s.message)}`, false],
-      ['email', `mailto:?subject=${enc(s.title + ' – menu.fi')}&body=${enc(s.text)}`, false],
-      ['facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(s.url)}`, true],
-      ['x', `https://twitter.com/intent/tweet?text=${enc(s.message.replace(s.url, '').trim().slice(0, 200))}&url=${enc(s.url)}`, true],
+    const shortMsg = s.message.replace(s.url, '').trim();
+    const items = [
+      ...(navigator.share ? [['native', T.nativeShare, null]] : []),
+      ['whatsapp', T.whatsapp, `https://wa.me/?text=${enc(s.message)}`, true],
+      ['sms', T.sms, `sms:?&body=${enc(s.message)}`, false],
+      ['email', T.email, `mailto:?subject=${enc(s.title + ' – menu.fi')}&body=${enc(s.text)}`, false],
+      ['facebook', T.facebook, `https://www.facebook.com/sharer/sharer.php?u=${enc(s.url)}`, true],
+      ['x', T.x, `https://twitter.com/intent/tweet?text=${enc(shortMsg.slice(0, 200))}&url=${enc(s.url)}`, true],
+      ['link', T.copyLink, 'copy:url'],
+      ['text', T.copyText, 'copy:text'],
+      ['message', T.copyMsg, 'copy:message'],
     ];
     shareD.setAttribute('aria-labelledby', 'ord-share-t');
     shareD.innerHTML = `
       <div class="ord-drawer__head"><h2 class="ord-title" id="ord-share-t">${T.shareTitle}: ${tm(s.title)}</h2>
         <button class="ord-x" type="button" data-close aria-label="${T.close}">${icon.x}</button></div>
-      ${navigator.share ? `<button class="ord-primary" type="button" data-native>${T.nativeShare}</button>` : ''}
       <div class="ord-share__grid">
-        ${links.map(([k, href, blank]) => `<a class="ord-share__btn ord-share__btn--${k}" href="${esc(href)}"${blank ? ' target="_blank" rel="noopener noreferrer"' : ''}>${T[k]}</a>`).join('')}
+        ${items.map(([k, name, href, blank]) => {
+          const inner = `<span class="ord-share__ic ord-share__ic--${k}" aria-hidden="true">${SHARE_ICONS[k]}</span><span class="ord-share__name">${name}</span>`;
+          if (!href) return `<button type="button" class="ord-share__btn" data-native>${inner}</button>`;
+          if (href.startsWith('copy:')) return `<button type="button" class="ord-share__btn" data-c="${href.slice(5)}">${inner}</button>`;
+          return `<a class="ord-share__btn" href="${esc(href)}"${blank ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>`;
+        }).join('')}
       </div>
-      <div class="ord-actions__row">
-        <button class="ord-ghost" type="button" data-c="url">${T.copyLink}</button>
-        <button class="ord-ghost" type="button" data-c="text">${T.copyText}</button>
-        <button class="ord-ghost" type="button" data-c="message">${T.copyMsg}</button>
-      </div>`;
+      <p class="ord-share__hint">${T.copyHint}</p>`;
     shareD.onclick = async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.close !== undefined) { shareD.close(); return; }
       if (b.dataset.native !== undefined) {
-        try { await navigator.share({ title: s.title, text: s.message.replace(s.url, '').trim(), url: s.url }); } catch { /* cancelled */ }
+        try { await navigator.share({ title: s.title, text: shortMsg, url: s.url }); } catch { /* cancelled */ }
         return;
       }
-      if (b.dataset.c) { const ok = await copy(s[b.dataset.c]); toast(ok ? T.copied : '✕'); }
+      if (b.dataset.c) {
+        const ok = await copy(s[b.dataset.c]);
+        toast(ok ? T.copied : '✕');
+        if (ok) { b.classList.add('is-done'); setTimeout(() => b.classList.remove('is-done'), 1200); }
+      }
     };
     open(shareD);
   }

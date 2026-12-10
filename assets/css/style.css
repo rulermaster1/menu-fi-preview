@@ -740,10 +740,19 @@ td:last-child { font-weight: 700; }
 .ord-official__links { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .ord-official__links a { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: #fffaf2; box-shadow: inset 0 0 0 1px var(--line); color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.88rem; }
 .ord-official__links svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2.2; flex: none; }
-.ord-share__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
-.ord-share__btn { display: grid; place-items: center; padding: 0.85rem 0.4rem; border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 0.88rem; color: #fff; text-align: center; }
-.ord-share__btn--whatsapp { background: #1a8f4c; } .ord-share__btn--telegram { background: #1f7ab8; } .ord-share__btn--sms { background: #3a3a3a; }
-.ord-share__btn--email { background: #8a5300; } .ord-share__btn--facebook { background: #1b5fc2; } .ord-share__btn--x { background: #111; }
+.ord-share__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem 0.4rem; padding: 0.4rem 0 0.2rem; }
+.ord-share__btn { display: grid; justify-items: center; gap: 0.45rem; padding: 0.2rem 0; border: 0; background: none; color: var(--text); text-decoration: none; cursor: pointer; font: inherit; }
+.ord-share__ic { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; color: #fff; background: var(--ink); transition: transform 0.25s var(--ease-pop), box-shadow 0.25s; box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.5); }
+.ord-share__ic svg { width: 1.55rem; height: 1.55rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ord-share__ic--native { background: var(--accent); color: var(--ink); }
+.ord-share__ic--whatsapp { background: #1f9e57; } .ord-share__ic--sms { background: #3d8f3a; } .ord-share__ic--email { background: #8a5300; }
+.ord-share__ic--facebook { background: #1b5fc2; } .ord-share__ic--x { background: #111; }
+.ord-share__ic--link, .ord-share__ic--text, .ord-share__ic--message { background: #fffaf2; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.ord-share__name { font-size: 0.76rem; font-weight: 600; line-height: 1.2; text-align: center; }
+@media (hover: hover) { .ord-share__btn:hover .ord-share__ic { transform: translateY(-3px) scale(1.05); } }
+.ord-share__btn:active .ord-share__ic { transform: scale(0.94); }
+.ord-share__btn.is-done .ord-share__ic { background: #1f6b18; color: #fff; box-shadow: none; }
+.ord-share__hint { margin: 0; font-size: 0.78rem; color: var(--muted); }
 .ord-toast { position: fixed; left: 50%; bottom: 5.2rem; z-index: 2147483647; translate: -50% 0; padding: 0.7rem 1.1rem; border-radius: 999px; background: var(--ink); color: var(--cream); font-weight: 600; font-size: 0.9rem; opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s var(--ease-out); pointer-events: none; }
 .ord-toast.is-on { opacity: 1; transform: none; }
 
