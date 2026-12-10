@@ -117,7 +117,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .nav.is-hidden { transform: translateY(-220%); }
 .nav__brand { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; font: 900 1.15rem/1 var(--display); font-stretch: 80%; letter-spacing: -0.01em; text-transform: lowercase; }
 .nav__brand em, .foot__brand em { font-style: normal; color: var(--accent); }
-.nav.is-paper .nav__brand em { color: #b06d00; }
+.nav.is-paper .nav__brand em { color: #8a5300; }
 .nav__mark {
   display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
   background: var(--accent); color: var(--ink); font: 900 1.05rem/1 var(--display); font-stretch: 90%; text-transform: none;
@@ -455,7 +455,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.price small { font: 500 0.62rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; }
+.price small { font: 500 0.62rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; }
 .price b { font: 800 0.98rem/1 var(--sans); }
 .price--meal { background: var(--accent); color: var(--ink); }
 .price--na { background: var(--paper-2); color: var(--text); }
@@ -564,7 +564,7 @@ td:last-child { font-weight: 700; }
 .ip__grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; margin: 0; }
 .ip__head { display: grid; gap: 1.1rem; justify-items: start; }
 .ip__title { font: 900 clamp(2.6rem, 6vw, 5.2rem)/0.9 var(--display); font-stretch: 66%; letter-spacing: -0.025em; text-transform: uppercase; }
-.ip__title em { display: inline-block; font: italic 400 0.9em/0.8 var(--serif); font-stretch: normal; text-transform: none; color: #b07a00; letter-spacing: -0.01em; }
+.ip__title em { display: inline-block; font: italic 400 0.9em/0.8 var(--serif); font-stretch: normal; text-transform: none; color: #8a5300; letter-spacing: -0.01em; }
 .ip__lead { font-size: clamp(1.05rem, 1.4vw, 1.2rem); max-width: 40rem; }
 .ip__desc { color: var(--muted); max-width: 40rem; }
 .ip__prices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
