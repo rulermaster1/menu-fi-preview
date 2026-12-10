@@ -18,7 +18,7 @@
       edit: 'Muokkaa', less: 'Vähennä', more: 'Lisää', close: 'Sulje', without: 'Ilman', note: 'Lisätoive',
       notePh: 'esim. kastike erikseen', listPrice: 'Normaalihinnat', discounts: 'Alennukset', total: 'Yhteensä (arvio)',
       items: (n) => `${n} ${n === 1 ? 'tuote' : 'tuotetta'}`, unpriced: (n) => `+ ${n} ${n === 1 ? 'tuote' : 'tuotetta'}, joiden hinta tarkistetaan ravintolassa`,
-      priceNa: 'hinta ravintolassa', share: 'Jaa lista', copyText: 'Kopioi koko lista', copyMsg: 'Kopioi chat-viesti', clear: 'Tyhjennä',
+      priceNa: 'hinta ravintolassa', share: 'Jaa lista', copyText: 'Kopioi tekstinä', clear: 'Tyhjennä',
       clearSure: 'Tyhjennä varmasti?', copied: 'Kopioitu', addedToast: 'Lisätty tilauslistaan', updatedToast: 'Päivitetty',
       useShared: 'Käytä tätä listaa', mergeShared: 'Lisää omaan listaan', sharedNote: 'Joku jakoi sinulle tämän tilauslistan.',
       disclaimerH: 'Tämä ei ole tilaus',
@@ -27,13 +27,12 @@
       itemPage: 'Tuotesivu', official: 'mcdonalds.com', shareItem: 'Jaa tuote', shareTitle: 'Jaa',
       nativeShare: 'Jaa…', whatsapp: 'WhatsApp', sms: 'Tekstiviesti', email: 'Sähköposti', facebook: 'Facebook',
       x: 'X', copyLink: 'Kopioi linkki', fabAria: 'Avaa tilauslista',
-      copyHint: 'Koko lista = jokainen rivi hintoineen ja yhteissumma. Chat-viesti = lyhyt viesti kaverille.',
       ing: { pickles: 'suolakurkku', onion: 'sipuli', cheese: 'juusto', lettuce: 'salaatti', tomato: 'tomaatti', bacon: 'pekoni', sauce: 'kastike' },
       textHead: 'Tilauslista (menu.fi)', textFoot: "Arvio – ei oikea tilaus. Tilaa McDonald's-sovelluksesta tai mcdonalds.com/fi.",
       msgHead: 'Hei! Tässä Mäkkäri-tilaukseni:', msgTotal: (t) => `Yhteensä noin ${t}.`, msgLink: 'Lista ja hinnat:',
       itemMsg: (n, p) => `Katso tämä: ${n}${p ? ' – ' + p : ''}`,
       kcal: 'kcal', mealSuffix: 'ateria',
-      quickAdd: (n, v, p) => `Lisää ${n} × ${v} (${p}) tilauslistaan`, recent: 'Viimeksi lisätyt',
+      quickAdd: (n, v, p) => `Lisää ${n} × ${v} (${p}) tilauslistaan`, recent: 'Tilauslista',
       moreN: (n) => `+${n} muuta`, viewFull: 'Näytä koko tilaus', qtyAria: 'Määrä',
       addShort: 'Lisää tilaukseen', addedShort: 'Lisätty!',
     },
@@ -43,7 +42,7 @@
       edit: 'Edit', less: 'Decrease', more: 'Increase', close: 'Close', without: 'No', note: 'Request',
       notePh: 'e.g. sauce on the side', listPrice: 'Regular prices', discounts: 'Discounts', total: 'Total (estimate)',
       items: (n) => `${n} ${n === 1 ? 'item' : 'items'}`, unpriced: (n) => `+ ${n} ${n === 1 ? 'item' : 'items'} priced at the restaurant`,
-      priceNa: 'price at restaurant', share: 'Share list', copyText: 'Copy full list', copyMsg: 'Copy chat message', clear: 'Clear',
+      priceNa: 'price at restaurant', share: 'Share list', copyText: 'Copy as text', clear: 'Clear',
       clearSure: 'Really clear?', copied: 'Copied', addedToast: 'Added to order list', updatedToast: 'Updated',
       useShared: 'Use this list', mergeShared: 'Add to my list', sharedNote: 'Someone shared this order list with you.',
       disclaimerH: 'This is not an order',
@@ -52,13 +51,12 @@
       itemPage: 'Item page', official: 'mcdonalds.com', shareItem: 'Share item', shareTitle: 'Share',
       nativeShare: 'Share…', whatsapp: 'WhatsApp', sms: 'Text message', email: 'Email', facebook: 'Facebook',
       x: 'X', copyLink: 'Copy link', fabAria: 'Open order list',
-      copyHint: 'Full list = every line with prices and the total. Chat message = a short note for a friend.',
       ing: { pickles: 'pickles', onion: 'onion', cheese: 'cheese', lettuce: 'lettuce', tomato: 'tomato', bacon: 'bacon', sauce: 'sauce' },
       textHead: 'Order list (menu.fi)', textFoot: "Estimate – not a real order. Order in the McDonald's app or at mcdonalds.com/fi.",
       msgHead: "Hi! Here's my McDonald's order:", msgTotal: (t) => `About ${t} in total.`, msgLink: 'List and prices:',
       itemMsg: (n, p) => `Check this out: ${n}${p ? ' – ' + p : ''}`,
       kcal: 'kcal', mealSuffix: 'meal',
-      quickAdd: (n, v, p) => `Add ${n} × ${v} (${p}) to order list`, recent: 'Recently added',
+      quickAdd: (n, v, p) => `Add ${n} × ${v} (${p}) to order list`, recent: 'Order list',
       moreN: (n) => `+${n} more`, viewFull: 'View full order', qtyAria: 'Quantity',
       addShort: 'Add to order', addedShort: 'Added!',
     },
@@ -77,6 +75,9 @@
     const cat = D.cats[it.c];
     return abs((lang === 'en' ? 'en/' : '') + '#' + cat.a[lang]);
   };
+  // Item page link (relative to the site root) for photos and names in the bubble and the panel.
+  const pageHref = (id) => { const it = item(id); return it.p ? ROOT + it.p[lang] : null; };
+  const linkWrap = (id, html, cls = '') => { const h = pageHref(id); return h ? `<a class="${cls}" href="${esc(h)}">${html}</a>` : html; };
   const platform = /android/i.test(navigator.userAgent) ? 'android' : /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ios' : '';
 
   // ---------- state ----------
@@ -146,6 +147,13 @@
     if (t.unpriced) sumRows.push(T.unpriced(t.unpriced));
     return [T.textHead, '', ...rows, '', ...sumRows, '', T.textFoot, orderUrl(ls)].join('\n');
   }
+  // "Copy as text": just items and quantities, modifiers in parentheses after the name.
+  function plainText(ls) {
+    return ls.map((l) => {
+      const mods = [l.r && l.r.length ? `${T.without.toLowerCase()}: ${l.r.map((r) => T.ing[r] || r).join(', ')}` : '', l.n ? `“${l.n}”` : ''].filter(Boolean).join(', ');
+      return `${l.q} × ${nameOf(l.id)}${l.v === 'm' ? ' ' + T.mealSuffix : ''}${mods ? ` (${mods})` : ''}`;
+    }).join('\n');
+  }
   function orderMessage(ls) {
     const t = totals(ls);
     const rows = ls.map((l) => `• ${l.q}× ${nameOf(l.id)}${l.v === 'm' ? ' ' + T.mealSuffix : ''}${modsText(l) ? ' (' + modsText(l) + ')' : ''}`);
@@ -157,7 +165,7 @@
     const name = nameOf(id);
     const url = pageOf(id);
     const text = [name, it.s != null ? `${T.single} ${money(it.s)}` : '', it.m != null ? `${T.meal} ${money(it.m)}` : '', it.k ? `${it.k} ${T.kcal}` : ''].filter(Boolean).join(' · ');
-    return { title: name, text: `${text}\n${url}`, message: `${T.itemMsg(name, price)}\n${url}`, url };
+    return { title: name, text: `${text}\n${url}`, message: `${T.itemMsg(name, price)}\n${url}`, plain: name, url };
   }
 
   // ---------- clipboard ----------
@@ -180,6 +188,7 @@
     minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
   };
   const toastEl = document.createElement('div');
   toastEl.className = 'ord-toast';
@@ -215,7 +224,7 @@
   fab.className = 'ord-fab';
   fab.setAttribute('aria-label', T.fabAria);
   fab.hidden = true;
-  fab.addEventListener('click', () => openDrawer());
+  fab.addEventListener('click', () => showBubble(null, true)); // preview first; "View full order" opens the panel
   document.body.appendChild(fab);
   function renderFab() {
     const t = totals(lines);
@@ -304,14 +313,16 @@
   function lineHtml(l, i, readOnly) {
     const { p, was } = priceOf(l);
     const mods = modsText(l);
+    const img = item(l.id).img;
     return `<li class="ord-line">
+      ${linkWrap(l.id, img ? `<img class="ord-line__img" src="${esc(ROOT + img)}" alt="" width="56" height="56" loading="lazy">` : '<span class="ord-line__img"></span>', 'ord-pic')}
       <div class="ord-line__main">
-        <p class="ord-line__name">${tm(nameOf(l.id))} <span>${variantLabel(l)}</span></p>
+        <p class="ord-line__name">${linkWrap(l.id, tm(nameOf(l.id)), 'ord-name')} <span>${variantLabel(l)}</span></p>
         ${mods ? `<p class="ord-line__mods">${esc(mods)}</p>` : ''}
         ${readOnly ? `<p class="ord-line__q">× ${l.q}</p>` : `<div class="ord-step ord-step--sm">
           <button type="button" data-dq="-1" data-i="${i}" aria-label="${T.less}">${icon.minus}</button><output>${l.q}</output>
           <button type="button" data-dq="1" data-i="${i}" aria-label="${T.more}" ${l.q >= MAX_Q ? 'disabled' : ''}>${icon.plus}</button>
-          <button type="button" class="ord-link" data-edit="${i}">${T.edit}</button></div>`}
+          <button type="button" class="ord-edit" data-edit="${i}" aria-label="${T.edit}: ${esc(nameOf(l.id))}" title="${T.edit}">${icon.pencil}</button></div>`}
       </div>
       <p class="ord-line__p">${p != null ? money(p * l.q) : T.priceNa}${was ? `<s>${money(was * l.q)}</s>` : ''}</p>
     </li>`;
@@ -343,8 +354,7 @@
         : ls.length ? `<div class="ord-actions">
           <button class="ord-primary" type="button" data-share-order>${T.share}</button>
           <div class="ord-actions__row">
-            <button class="ord-ghost" type="button" data-copy="text">${T.copyText}</button>
-            <button class="ord-ghost" type="button" data-copy="msg">${T.copyMsg}</button>
+            <button class="ord-ghost" type="button" data-copy="plain">${T.copyText}</button>
             <button class="ord-ghost ord-danger" type="button" data-clear>${T.clear}</button></div></div>` : ''}
       <div class="ord-official">
         <p class="ord-eyebrow">${T.orderOfficial}</p>
@@ -374,11 +384,11 @@
       return;
     }
     if (b.dataset.copy) {
-      const ok = await copy(b.dataset.copy === 'text' ? orderText(lines) : orderMessage(lines));
+      const ok = await copy(plainText(lines));
       toast(ok ? T.copied : '✕'); return;
     }
     if (b.dataset.shareOrder !== undefined) {
-      openShare({ title: T.order, text: orderText(lines), message: orderMessage(lines), url: orderUrl(lines) });
+      openShare({ title: T.order, text: orderText(lines), message: orderMessage(lines), plain: plainText(lines), url: orderUrl(lines) });
       return;
     }
     if (b.dataset.use !== undefined) { lines = sharedLines.map((l) => ({ ...l })); save(); clearHash(); sharedLines = null; renderDrawer(); return; }
@@ -389,13 +399,14 @@
   }
 
   // ---------- share sheet: round icon buttons with the name underneath ----------
+  // WhatsApp, Facebook and X marks: Simple Icons (CC0-1.0), https://simpleicons.org
   const SHARE_ICONS = {
     native: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></svg>',
-    whatsapp: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19.2L4 20z"/><path d="M9.2 8.6c.2 2.6 2.3 5 5.2 5.9l1.1-1.2-1.6-.9-.8.7c-1-.4-1.9-1.3-2.3-2.3l.7-.8-.9-1.6-1.4.2z" fill="currentColor" stroke="none"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" class="is-brand"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>',
     sms: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="3"/></svg>',
     email: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 7 8.5-7"/></svg>',
-    facebook: '<svg viewBox="0 0 24 24"><path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4A21 21 0 0 0 15.3 4c-2.3 0-3.9 1.4-3.9 4v2.5H8.8v3h2.6V21" fill="currentColor" stroke="none"/></svg>',
-    x: '<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke-width="2.4"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" class="is-brand"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" class="is-brand"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
     text: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
     message: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg>',
@@ -411,8 +422,7 @@
       ['facebook', T.facebook, `https://www.facebook.com/sharer/sharer.php?u=${enc(s.url)}`, true],
       ['x', T.x, `https://twitter.com/intent/tweet?text=${enc(shortMsg.slice(0, 200))}&url=${enc(s.url)}`, true],
       ['link', T.copyLink, 'copy:url'],
-      ['text', T.copyText, 'copy:text'],
-      ['message', T.copyMsg, 'copy:message'],
+      ['text', T.copyText, 'copy:plain'],
     ];
     shareD.setAttribute('aria-labelledby', 'ord-share-t');
     shareD.innerHTML = `
@@ -426,7 +436,7 @@
           return `<a class="ord-share__btn" href="${esc(href)}"${blank ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>`;
         }).join('')}
       </div>
-      <p class="ord-share__hint">${T.copyHint}</p>`;
+`;
     shareD.onclick = async (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -451,30 +461,34 @@
   bubble.className = 'ord-bubble';
   bubble.hidden = true;
   bubble.setAttribute('aria-label', T.recent);
+  bubble.setAttribute('data-lenis-prevent', '');
   document.body.appendChild(bubble);
   let bubbleT = 0;
 
   function renderBubble(highlightId) {
-    const recent = [...lines].sort((a, b) => (b.t || 0) - (a.t || 0));
-    const top = recent.slice(0, 5);
+    const all = [...lines].sort((a, b) => (a.t || 0) - (b.t || 0)); // oldest first, newest at the bottom
+    const newest = all[all.length - 1];
     const t = totals(lines);
     bubble.innerHTML = `
       <div class="ord-bubble__head"><p>${T.recent}</p><span>${T.items(t.count)}</span>
         <button class="ord-x ord-x--dark" type="button" data-bclose aria-label="${T.close}">${icon.x}</button></div>
-      <ul class="ord-bubble__list">${top.map((l, i) => {
+      <ul class="ord-bubble__list" data-lenis-prevent>${all.map((l, i) => {
         const it = item(l.id); const { p } = priceOf(l);
-        return `<li class="${i === 0 && l.id === highlightId ? 'is-new' : ''}" style="--d:${i * 45}ms">
-          ${it.img ? `<img src="${esc(ROOT + it.img)}" alt="" width="44" height="44">` : '<span class="ord-bubble__ph"></span>'}
-          <p><b>${tm(it[lang])}</b><span>${variantLabel(l)} · × ${l.q}</span></p>
+        return `<li class="${l === newest && l.id === highlightId ? 'is-new' : ''}" style="--d:${Math.min(all.length - 1 - i, 6) * 45}ms">
+          ${linkWrap(l.id, it.img ? `<img src="${esc(ROOT + it.img)}" alt="" width="44" height="44">` : '<span class="ord-bubble__ph"></span>', 'ord-pic')}
+          <p><b>${linkWrap(l.id, tm(it[lang]), 'ord-name')}</b><span>${variantLabel(l)} · × ${l.q}</span></p>
           <em>${p != null ? money(p * l.q) : '–'}</em></li>`;
       }).join('')}</ul>
-      ${recent.length > 5 ? `<p class="ord-bubble__more">${T.moreN(recent.length - 5)}</p>` : ''}
       <div class="ord-bubble__foot"><span>${T.total}</span><b>${money(t.sum)}</b></div>
       <button class="ord-primary" type="button" data-bfull>${T.viewFull}</button>`;
   }
-  function showBubble(highlightId) {
+  let bubblePinned = false; // opened from the order button: stays until closed
+  function showBubble(highlightId, pinned = false) {
     if (!lines.length) return;
+    bubblePinned = pinned || bubblePinned;
     renderBubble(highlightId);
+    const list = bubble.querySelector('.ord-bubble__list');
+    requestAnimationFrame(() => list.scrollTo({ top: list.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }));
     const wasOpen = !bubble.hidden && bubble.classList.contains('is-in');
     bubble.hidden = false;
     fab.classList.add('is-morph');
@@ -484,17 +498,22 @@
       bubble.classList.add('is-in');
     }
     clearTimeout(bubbleT);
-    bubbleT = setTimeout(hideBubble, 5000);
+    if (!bubblePinned) bubbleT = setTimeout(hideBubble, 5000);
   }
   function hideBubble() {
     if (bubble.hidden) return;
+    bubblePinned = false;
     bubble.classList.remove('is-in');
     bubble.classList.add('is-out');
     setTimeout(() => { bubble.hidden = true; bubble.classList.remove('is-out'); fab.classList.remove('is-morph'); }, reduced ? 0 : 260);
   }
   bubble.addEventListener('mouseenter', () => clearTimeout(bubbleT));
   bubble.addEventListener('focusin', () => clearTimeout(bubbleT));
-  bubble.addEventListener('mouseleave', () => { clearTimeout(bubbleT); bubbleT = setTimeout(hideBubble, 2000); });
+  bubble.addEventListener('mouseleave', () => { clearTimeout(bubbleT); if (!bubblePinned) bubbleT = setTimeout(hideBubble, 2000); });
+  document.addEventListener('click', (e) => {
+    if (!bubble.hidden && !bubble.contains(e.target) && !fab.contains(e.target) && !e.target.closest('.qa, [data-add], dialog')) hideBubble();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !bubble.hidden) hideBubble(); });
   bubble.addEventListener('click', (e) => {
     if (e.target.closest('[data-bclose]')) { hideBubble(); return; }
     if (e.target.closest('[data-bfull]')) { hideBubble(); openDrawer(); }
@@ -542,17 +561,16 @@
   // ---------- quick-add price pills on item pages ----------
   // The pill keeps its size: on hover (or a tap on touch screens) the label + price slide out and
   // "Add to order" + a counter slide in.
-  function enhanceQuick(box, id) {
+  function enhanceQuick(box, id, photo, compact = false) {
     const it = item(id);
     if (!it) return;
-    const photo = document.querySelector('.ip__photo img');
     box.querySelectorAll('.price').forEach((pill) => {
       const v = pill.classList.contains('price--meal') ? 'm' : 's';
       const p = v === 'm' ? it.m : it.s;
       if (p == null) return;
       let q = 1;
       const wrap = document.createElement('div');
-      wrap.className = `qa qa--${v}`;
+      wrap.className = `qa qa--${v}${compact ? ' qa--compact' : ''}`;
       wrap.innerHTML = `
         <button type="button" class="qa__face qa__face--price">${pill.innerHTML}</button>
         <div class="qa__face qa__face--add">
@@ -594,7 +612,7 @@
       };
       // Touch screens: tap the price to reveal the add face (desktop reveals it on hover / keyboard focus).
       face.addEventListener('click', () => {
-        box.querySelectorAll('.qa.is-open').forEach((o) => o !== wrap && o.classList.remove('is-open'));
+        document.querySelectorAll('.qa.is-open').forEach((o) => { if (o !== wrap) { o.classList.remove('is-open'); o.__reset?.(); } });
         wrap.classList.add('is-open');
         go.focus({ preventScroll: true });
       });
@@ -603,14 +621,29 @@
         if (d) { setQ(Math.max(1, Math.min(MAX_Q, q + +d.dataset.d))); return; }
         if (e.target.closest('.qa__go')) add();
       });
-      document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) wrap.classList.remove('is-open'); });
+      // Counter back to 1 once the pill closes again (after the price has slid back in).
+      let resetT = 0;
+      const resetLater = () => { clearTimeout(resetT); resetT = setTimeout(() => { if (!wrap.matches(':hover, :focus-within, .is-open') && !wrap.classList.contains('is-added')) setQ(1); }, 450); };
+      wrap.__reset = resetLater;
+      wrap.addEventListener('mouseleave', resetLater);
+      wrap.addEventListener('focusout', resetLater);
       label();
     });
     box.classList.add('is-quick');
   }
+  // One listener closes an open pill when tapping elsewhere (touch screens).
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.qa.is-open').forEach((w) => { if (!w.contains(e.target)) { w.classList.remove('is-open'); w.__reset?.(); } });
+  });
+  // Item page: full pills.
   const quickBox = document.querySelector('.ip__prices');
   const quickId = document.querySelector('.ip__actions [data-add]')?.dataset.add;
-  if (quickBox && quickId) enhanceQuick(quickBox, quickId);
+  if (quickBox && quickId) enhanceQuick(quickBox, quickId, document.querySelector('.ip__photo img'));
+  // Menu cards: compact pills (icon + counter), photo flies from the card.
+  document.querySelectorAll('.item').forEach((card) => {
+    const box = card.querySelector('.item__prices');
+    if (box && D.items[card.id]) enhanceQuick(box, card.id, card.querySelector('.item__media img'), true);
+  });
 
   // ---------- page hooks ----------
   document.addEventListener('click', (e) => {

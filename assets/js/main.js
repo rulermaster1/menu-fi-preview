@@ -133,7 +133,38 @@
   // 0.48       the meal price counts up 0,00 → 12,85 €
   // ex0–1.00   everything lifts away; the paper apron climbs at scroll speed and hands over
   const hero = document.querySelector('.hero');
-  if (hero) {
+  // ---------- photo carousel hero: crossfade + slow zoom, pauses when hidden/hovered/reduced motion ----------
+  const car = document.querySelector('[data-carousel]');
+  if (car) {
+    const slides = [...car.children];
+    const dots = [...document.querySelectorAll('.hc__dot')];
+    let i = 0;
+    let timer = 0;
+    const show = (n) => {
+      i = (n + slides.length) % slides.length;
+      slides.forEach((sl, k) => sl.classList.toggle('is-on', k === i));
+      dots.forEach((d, k) => { d.classList.toggle('is-on', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); });
+      warm(i); warm(i + 1); // this photo and the next one
+    };
+    const warm = (n) => {
+      const img = slides[(n + slides.length) % slides.length].querySelector('img');
+      if (img && img.dataset.src) { img.srcset = img.dataset.srcset; img.src = img.dataset.src; delete img.dataset.src; }
+    };
+    addEventListener('load', () => setTimeout(() => warm(1), 1200), { once: true });
+    const play = () => { clearInterval(timer); if (!reduced) timer = setInterval(() => show(i + 1), 6500); };
+    document.querySelector('.hc__nav')?.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-go]'); const step = e.target.closest('[data-step]');
+      if (go) show(+go.dataset.go); else if (step) show(i + +step.dataset.step); else return;
+      play();
+    });
+    const heroEl = document.querySelector('.hc');
+    heroEl.addEventListener('mouseenter', () => clearInterval(timer));
+    heroEl.addEventListener('mouseleave', play);
+    document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(timer) : play()));
+    document.querySelector('[data-hero-near]')?.addEventListener('click', () => setTimeout(() => document.querySelector('[data-nearest-btn]')?.click(), 700));
+    play();
+  }
+  if (hero && hero.querySelector('.burger')) {
     const sky = hero.querySelector('[data-layer="sky"]');
     const word = hero.querySelector('[data-layer="word"]');
     const copy = hero.querySelector('[data-layer="copy"]');
