@@ -34,6 +34,7 @@
       kcal: 'kcal', mealSuffix: 'ateria',
       quickAdd: (n, v, p) => `Lisää ${n} × ${v} (${p}) tilauslistaan`, recent: 'Viimeksi lisätyt',
       moreN: (n) => `+${n} muuta`, viewFull: 'Näytä koko tilaus', qtyAria: 'Määrä',
+      addShort: 'Lisää tilaukseen', addedShort: 'Lisätty!',
     },
     en: {
       order: 'Order list', shared: 'Shared order list', empty: 'Your order list is empty. Add items from the menu with the + button.',
@@ -57,6 +58,7 @@
       kcal: 'kcal', mealSuffix: 'meal',
       quickAdd: (n, v, p) => `Add ${n} × ${v} (${p}) to order list`, recent: 'Recently added',
       moreN: (n) => `+${n} more`, viewFull: 'View full order', qtyAria: 'Quantity',
+      addShort: 'Add to order', addedShort: 'Added!',
     },
   }[lang];
 
@@ -517,6 +519,8 @@
   }
 
   // ---------- quick-add price pills on item pages ----------
+  // The pill keeps its size: on hover (or a tap on touch screens) the label + price slide out and
+  // "Add to order" + a counter slide in.
   function enhanceQuick(box, id) {
     const it = item(id);
     if (!it) return;
@@ -528,28 +532,26 @@
       let q = 1;
       const wrap = document.createElement('div');
       wrap.className = `qa qa--${v}`;
-      const main = document.createElement('button');
-      main.type = 'button';
-      main.className = 'qa__main';
-      main.innerHTML = pill.innerHTML;
-      const more = document.createElement('div');
-      more.className = 'qa__more';
-      more.innerHTML = `<div class="qa__inner">
-          <button type="button" class="qa__d" data-d="-1" aria-label="${T.less}" disabled>${icon.minus}</button>
-          <span class="qa__n" aria-label="${T.qtyAria}"><output>1</output></span>
-          <button type="button" class="qa__d" data-d="1" aria-label="${T.more}">${icon.plus}</button>
-          <button type="button" class="qa__add" aria-label="">${icon.bag}<i>+</i></button>
+      wrap.innerHTML = `
+        <button type="button" class="qa__face qa__face--price">${pill.innerHTML}</button>
+        <div class="qa__face qa__face--add">
+          <button type="button" class="qa__go">${icon.bag}<span>${T.addShort}</span></button>
+          <span class="qa__step">
+            <button type="button" class="qa__d" data-d="-1" aria-label="${T.less}" disabled>${icon.minus}</button>
+            <span class="qa__n"><output aria-label="${T.qtyAria}">1</output></span>
+            <button type="button" class="qa__d" data-d="1" aria-label="${T.more}">${icon.plus}</button>
+          </span>
         </div>`;
-      wrap.append(main, more);
       pill.replaceWith(wrap);
-      const out = more.querySelector('output');
-      const addBtn = more.querySelector('.qa__add');
+      const face = wrap.querySelector('.qa__face--price');
+      const go = wrap.querySelector('.qa__go');
+      const goText = go.querySelector('span');
+      const out = wrap.querySelector('output');
       const label = () => {
-        const txt = T.quickAdd(q, (v === 'm' ? T.meal : T.single).toLowerCase(), money(p * q));
-        main.setAttribute('aria-label', canHover ? txt : `${v === 'm' ? T.meal : T.single} ${money(p)}`);
-        addBtn.setAttribute('aria-label', txt);
-        more.querySelector('[data-d="-1"]').disabled = q <= 1;
-        more.querySelector('[data-d="1"]').disabled = q >= MAX_Q;
+        go.setAttribute('aria-label', T.quickAdd(q, (v === 'm' ? T.meal : T.single).toLowerCase(), money(p * q)));
+        face.setAttribute('aria-label', `${v === 'm' ? T.meal : T.single} ${money(p)}`);
+        wrap.querySelector('[data-d="-1"]').disabled = q <= 1;
+        wrap.querySelector('[data-d="1"]').disabled = q >= MAX_Q;
       };
       const setQ = (nq) => {
         if (nq === q) return;
@@ -565,21 +567,22 @@
         const n = q;
         const from = photo ? { rect: photo.getBoundingClientRect(), src: photo.currentSrc || photo.src } : null;
         celebrate(() => addLine({ id, v, q: n, r: [], n: '' }), from);
-        toast(T.addedToast);
         wrap.classList.add('is-added');
-        setTimeout(() => wrap.classList.remove('is-added'), 600);
-        setQ(1);
-        wrap.classList.remove('is-open');
+        goText.textContent = T.addedShort;
+        setTimeout(() => { wrap.classList.remove('is-added'); goText.textContent = T.addShort; setQ(1); }, 1100);
       };
-      main.addEventListener('click', () => {
-        if (canHover) add();
-        else { box.querySelectorAll('.qa.is-open').forEach((o) => o !== wrap && o.classList.remove('is-open')); wrap.classList.toggle('is-open'); }
+      // Touch screens: tap the price to reveal the add face (desktop reveals it on hover / keyboard focus).
+      face.addEventListener('click', () => {
+        box.querySelectorAll('.qa.is-open').forEach((o) => o !== wrap && o.classList.remove('is-open'));
+        wrap.classList.add('is-open');
+        go.focus({ preventScroll: true });
       });
-      more.addEventListener('click', (e) => {
+      wrap.addEventListener('click', (e) => {
         const d = e.target.closest('[data-d]');
         if (d) { setQ(Math.max(1, Math.min(MAX_Q, q + +d.dataset.d))); return; }
-        if (e.target.closest('.qa__add')) add();
+        if (e.target.closest('.qa__go')) add();
       });
+      document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) wrap.classList.remove('is-open'); });
       label();
     });
     box.classList.add('is-quick');

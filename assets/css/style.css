@@ -747,46 +747,53 @@ td:last-child { font-weight: 700; }
 .ord-toast { position: fixed; left: 50%; bottom: 5.2rem; z-index: 2147483647; translate: -50% 0; padding: 0.7rem 1.1rem; border-radius: 999px; background: var(--ink); color: var(--cream); font-weight: 600; font-size: 0.9rem; opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s var(--ease-out); pointer-events: none; }
 .ord-toast.is-on { opacity: 1; transform: none; }
 
-/* ---------- quick-add price pills (item pages): hover/tap grows the pill to show a counter + add icon ---------- */
+/* ---------- quick-add price pills (item pages) ----------
+   The pill keeps one size. Both faces share one grid cell (so the pill is as wide as the wider face);
+   on hover / focus / tap the price face slides out left and the add face slides in from the right. */
 .ip__prices.is-quick { gap: 0.6rem; align-items: center; }
 .qa {
-  display: inline-flex; align-items: center; border-radius: 999px; padding: 0.3rem;
-  background: var(--ink); color: var(--cream);
+  position: relative; display: grid; overflow: hidden; border-radius: 999px;
+  background: var(--ink); color: var(--cream); isolation: isolate;
   transition: box-shadow 0.3s var(--ease-out), transform 0.35s var(--ease-pop);
 }
 .qa--m { background: var(--accent); color: var(--ink); }
-.qa__main {
-  display: inline-flex; align-items: baseline; gap: 0.45rem; border: 0; background: transparent; color: inherit;
-  padding: 0.45rem 0.75rem; border-radius: 999px; cursor: pointer; font: inherit;
+.qa__face {
+  grid-area: 1 / 1; display: flex; align-items: center; gap: 0.5rem; min-width: 0;
+  transition: transform 0.5s var(--ease-pop), opacity 0.3s var(--ease-out);
 }
-.qa__main small { font: 500 0.62rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; }
-.qa__main b { font: 800 1.35rem/1 var(--sans); }
-.qa__more { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 0.45s var(--ease-pop); }
-.qa__inner { min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 0.3rem; }
-.qa__inner > * { opacity: 0; transform: translateX(-10px) scale(0.85); transition: opacity 0.25s, transform 0.4s var(--ease-pop); }
-.qa:is(:hover, :focus-within, .is-open) .qa__more { grid-template-columns: 1fr; }
-.qa:is(:hover, :focus-within, .is-open) .qa__inner > * { opacity: 1; transform: none; }
-.qa:is(:hover, :focus-within, .is-open) .qa__inner > :nth-child(2) { transition-delay: 0.04s; }
-.qa:is(:hover, :focus-within, .is-open) .qa__inner > :nth-child(3) { transition-delay: 0.08s; }
-.qa:is(:hover, :focus-within, .is-open) .qa__inner > :nth-child(4) { transition-delay: 0.12s; }
+.qa__face--price {
+  justify-content: center; align-items: baseline; border: 0; background: transparent; color: inherit; font: inherit;
+  padding: 0.75rem 1.1rem; cursor: pointer;
+}
+.qa__face--price small { font: 500 0.62rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; }
+.qa__face--price b { font: 800 1.35rem/1 var(--sans); }
+.qa__face--add { justify-content: space-between; padding: 0.3rem 0.3rem 0.3rem 0.35rem; transform: translateX(105%); opacity: 0; pointer-events: none; }
+.qa:is(:hover, :focus-within, .is-open) .qa__face--price { transform: translateX(-105%); opacity: 0; pointer-events: none; }
+.qa:is(:hover, :focus-within, .is-open) .qa__face--add { transform: none; opacity: 1; pointer-events: auto; }
 .qa:is(:hover, :focus-within, .is-open) { box-shadow: 0 14px 30px -14px rgb(36 21 14 / 0.55); }
-.qa__d, .qa__add { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 0; border-radius: 50%; cursor: pointer; color: inherit; background: rgb(255 255 255 / 0.14); }
-.qa--m .qa__d { background: rgb(28 10 7 / 0.1); }
-.qa__d:disabled { opacity: 0.35; cursor: default; }
-.qa__d svg { width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
-.qa__n { position: relative; width: 1.7rem; height: 1.6rem; overflow: hidden; display: grid; place-items: center; }
-.qa__n output { font: 800 1.05rem/1 var(--sans); font-variant-numeric: tabular-nums; }
+.qa__go {
+  display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: 999px; padding: 0.55rem 0.8rem;
+  background: rgb(255 255 255 / 0.12); color: inherit; font: 700 0.9rem/1 var(--sans); white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s, transform 0.3s var(--ease-pop);
+}
+.qa--m .qa__go { background: rgb(28 10 7 / 0.1); }
+.qa__go svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .qa__go:hover { background: rgb(255 255 255 / 0.24); } .qa--m .qa__go:hover { background: rgb(28 10 7 / 0.18); } }
+.qa__go:active { transform: scale(0.95); }
+.qa__step { display: inline-flex; align-items: center; gap: 0.1rem; }
+.qa__d { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 50%; cursor: pointer; color: inherit; background: transparent; }
+.qa__d:disabled { opacity: 0.3; cursor: default; }
+@media (hover: hover) { .qa__d:not(:disabled):hover { background: rgb(255 255 255 / 0.16); } .qa--m .qa__d:not(:disabled):hover { background: rgb(28 10 7 / 0.12); } }
+.qa__d svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.qa__n { position: relative; width: 1.5rem; height: 1.6rem; overflow: hidden; display: grid; place-items: center; }
+.qa__n output { font: 800 1rem/1 var(--sans); font-variant-numeric: tabular-nums; }
 .qa__n output.roll-up { animation: qa-roll-up 0.32s var(--ease-pop); }
 .qa__n output.roll-down { animation: qa-roll-down 0.32s var(--ease-pop); }
 @keyframes qa-roll-up { from { transform: translateY(85%); opacity: 0; } }
 @keyframes qa-roll-down { from { transform: translateY(-85%); opacity: 0; } }
-.qa__add { position: relative; width: 2.5rem; height: 2.5rem; margin-left: 0.15rem; background: var(--accent); color: var(--ink); }
-.qa--m .qa__add { background: var(--ink); color: var(--accent); }
-.qa__add svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.qa__add i { position: absolute; right: 0.28rem; top: 0.2rem; font: 900 0.8rem/1 var(--sans); font-style: normal; }
-@media (hover: hover) { .qa__d:not(:disabled):hover { background: rgb(255 255 255 / 0.26); } .qa--m .qa__d:not(:disabled):hover { background: rgb(28 10 7 / 0.18); } .qa__add:hover { transform: scale(1.08); } }
 .qa.is-added { animation: qa-pop 0.5s var(--ease-pop); }
-@keyframes qa-pop { 40% { transform: scale(1.07); } }
+.qa.is-added .qa__go { background: rgb(31 107 24 / 0.9); color: #fff; }
+@keyframes qa-pop { 40% { transform: scale(1.06); } }
 
 /* ---------- photo flying into the order button ---------- */
 .ord-ghost-img { position: fixed; z-index: 2147483646; object-fit: cover; pointer-events: none; border-radius: 18px; box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.5); will-change: transform; }
@@ -834,7 +841,7 @@ td:last-child { font-weight: 700; }
 .ord-bubble .ord-primary { padding: 0.8rem 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .ord-bubble.is-in, .ord-bubble.is-out, .ord-bubble.is-in > *, .ord-bubble.is-in .ord-bubble__list li, .qa.is-added, .qa__n output { animation: none; }
-  .qa__more, .qa__inner > * { transition: none; }
+  .qa__face { transition: none; }
 }
 
 /* ® / ™: small and up in the corner of the name (build.py small_marks, order.js tm) */
