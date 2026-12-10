@@ -398,7 +398,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 767px) {
   .item__body { padding: 0.85rem 0.9rem 0.95rem; gap: 0.4rem; }
   .item__name { font-size: 1rem; }
-  .item__desc { font-size: 0.8rem; }
+  .item__desc { font-size: 0.8rem; -webkit-line-clamp: 2; line-clamp: 2; }
+  .item__nutri { font-size: 0.6rem; }
   .tag { font-size: 0.56rem; padding: 0.3rem 0.45rem; }
   .price { padding: 0.45rem 0.6rem; gap: 0.35rem; }
   .price small { font-size: 0.54rem; letter-spacing: 0.06em; }
@@ -440,6 +441,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 .item--feature .item__desc { -webkit-line-clamp: 4; line-clamp: 4; }
+.item__nutri {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem;
+  font: 500 0.66rem/1.35 var(--mono); letter-spacing: 0.04em; color: var(--muted);
+}
+.item__nutri b { font-weight: 500; color: var(--text); padding: 0.2rem 0.45rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
+.item__allerg { flex-basis: 100%; } /* never truncated: a partial allergen list is misleading */
 .item__prices { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; }
 .price {
   display: inline-flex; align-items: baseline; gap: 0.45rem;
@@ -486,6 +493,13 @@ tbody th, td { padding: 0.95rem 0; border-bottom: 1px solid var(--line); }
 thead th:not(:first-child), td { padding-left: clamp(1.75rem, 5vw, 2.75rem); white-space: nowrap; }
 tbody th { padding-right: 0.5rem; }
 tbody th { text-align: left; font-weight: 600; }
+@media (max-width: 767px) {
+  .prices > * { min-width: 0; }
+  table { font-size: 0.86rem; }
+  thead th:not(:first-child), td { padding-left: 0.6rem; }
+  tbody th { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+  td:last-child, thead th:last-child { color: var(--muted); }
+}
 tbody th a { text-decoration: none; background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size 0.35s var(--ease-out); }
 @media (hover: hover) { tbody th a:hover { background-size: 100% 2px; } tbody tr:hover { background: rgb(255 255 255 / 0.35); } }
 td:last-child { font-weight: 700; }
