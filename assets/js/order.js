@@ -32,6 +32,8 @@
       msgHead: 'Hei! Tässä Mäkkäri-tilaukseni:', msgTotal: (t) => `Yhteensä noin ${t}.`, msgLink: 'Lista ja hinnat:',
       itemMsg: (n, p) => `Katso tämä: ${n}${p ? ' – ' + p : ''}`,
       kcal: 'kcal', mealSuffix: 'ateria',
+      quickAdd: (n, v, p) => `Lisää ${n} × ${v} (${p}) tilauslistaan`, recent: 'Viimeksi lisätyt',
+      moreN: (n) => `+${n} muuta`, viewFull: 'Näytä koko tilaus', qtyAria: 'Määrä',
     },
     en: {
       order: 'Order list', shared: 'Shared order list', empty: 'Your order list is empty. Add items from the menu with the + button.',
@@ -53,6 +55,8 @@
       msgHead: "Hi! Here's my McDonald's order:", msgTotal: (t) => `About ${t} in total.`, msgLink: 'List and prices:',
       itemMsg: (n, p) => `Check this out: ${n}${p ? ' – ' + p : ''}`,
       kcal: 'kcal', mealSuffix: 'meal',
+      quickAdd: (n, v, p) => `Add ${n} × ${v} (${p}) to order list`, recent: 'Recently added',
+      moreN: (n) => `+${n} more`, viewFull: 'View full order', qtyAria: 'Quantity',
     },
   }[lang];
 
@@ -73,6 +77,7 @@
 
   // ---------- state ----------
   let lines = load();
+  let holdFab = false;
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -81,7 +86,7 @@
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* private mode: keep in memory */ }
-    renderFab();
+    if (!holdFab) renderFab(); // during the fly-in animation the count changes when the photo lands
   }
   const lineKey = (l) => [l.id, l.v, [...(l.r || [])].sort().join('+'), (l.n || '').trim().toLowerCase()].join('|');
   function priceOf(l) {
@@ -104,8 +109,8 @@
   function addLine(nl) {
     const k = lineKey(nl);
     const ex = lines.find((l) => lineKey(l) === k);
-    if (ex) ex.q = Math.min(MAX_Q, ex.q + nl.q);
-    else lines.push(nl);
+    if (ex) { ex.q = Math.min(MAX_Q, ex.q + nl.q); ex.t = Date.now(); }
+    else lines.push({ ...nl, t: Date.now() });
     save();
   }
   const variantLabel = (l) => (l.v === 'm' ? T.meal : T.single);
@@ -271,9 +276,11 @@
       if (b.type === 'checkbox') { b.checked ? st.r.add(b.value) : st.r.delete(b.value); return; }
       if (b.dataset.commit !== undefined) {
         const nl = { id, v: st.v, q: st.q, r: [...st.r], n: st.n.trim() };
-        if (editing) { lines[editIndex] = nl; save(); toast(T.updatedToast); }
-        else { addLine(nl); toast(T.addedToast); }
+        const img = sheet.querySelector('.ord-sheet__head img');
+        const from = img ? { rect: img.getBoundingClientRect(), src: img.currentSrc || img.src } : null;
         sheet.close();
+        if (editing) { lines[editIndex] = { ...nl, t: Date.now() }; save(); toast(T.updatedToast); }
+        else celebrate(() => addLine(nl), from);
         if (drawer.open) renderDrawer();
         return;
       }
@@ -413,6 +420,173 @@
     };
     open(shareD);
   }
+
+  // ---------- add animation: the photo flies into the order button, which grows into a summary bubble ----------
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const bubble = document.createElement('section');
+  bubble.className = 'ord-bubble';
+  bubble.hidden = true;
+  bubble.setAttribute('aria-label', T.recent);
+  document.body.appendChild(bubble);
+  let bubbleT = 0;
+
+  function renderBubble(highlightId) {
+    const recent = [...lines].sort((a, b) => (b.t || 0) - (a.t || 0));
+    const top = recent.slice(0, 5);
+    const t = totals(lines);
+    bubble.innerHTML = `
+      <div class="ord-bubble__head"><p>${T.recent}</p><span>${T.items(t.count)}</span>
+        <button class="ord-x ord-x--dark" type="button" data-bclose aria-label="${T.close}">${icon.x}</button></div>
+      <ul class="ord-bubble__list">${top.map((l, i) => {
+        const it = item(l.id); const { p } = priceOf(l);
+        return `<li class="${i === 0 && l.id === highlightId ? 'is-new' : ''}" style="--d:${i * 45}ms">
+          ${it.img ? `<img src="${esc(ROOT + it.img)}" alt="" width="44" height="44">` : '<span class="ord-bubble__ph"></span>'}
+          <p><b>${tm(it[lang])}</b><span>${variantLabel(l)} · × ${l.q}</span></p>
+          <em>${p != null ? money(p * l.q) : '–'}</em></li>`;
+      }).join('')}</ul>
+      ${recent.length > 5 ? `<p class="ord-bubble__more">${T.moreN(recent.length - 5)}</p>` : ''}
+      <div class="ord-bubble__foot"><span>${T.total}</span><b>${money(t.sum)}</b></div>
+      <button class="ord-primary" type="button" data-bfull>${T.viewFull}</button>`;
+  }
+  function showBubble(highlightId) {
+    if (!lines.length) return;
+    renderBubble(highlightId);
+    const wasOpen = !bubble.hidden && bubble.classList.contains('is-in');
+    bubble.hidden = false;
+    fab.classList.add('is-morph');
+    if (!wasOpen) {
+      bubble.classList.remove('is-out', 'is-in');
+      void bubble.offsetWidth; // restart the grow animation
+      bubble.classList.add('is-in');
+    }
+    clearTimeout(bubbleT);
+    bubbleT = setTimeout(hideBubble, 5000);
+  }
+  function hideBubble() {
+    if (bubble.hidden) return;
+    bubble.classList.remove('is-in');
+    bubble.classList.add('is-out');
+    setTimeout(() => { bubble.hidden = true; bubble.classList.remove('is-out'); fab.classList.remove('is-morph'); }, reduced ? 0 : 260);
+  }
+  bubble.addEventListener('mouseenter', () => clearTimeout(bubbleT));
+  bubble.addEventListener('focusin', () => clearTimeout(bubbleT));
+  bubble.addEventListener('mouseleave', () => { clearTimeout(bubbleT); bubbleT = setTimeout(hideBubble, 2000); });
+  bubble.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bclose]')) { hideBubble(); return; }
+    if (e.target.closest('[data-bfull]')) { hideBubble(); openDrawer(); }
+  });
+
+  function fly(from) {
+    if (reduced || !from || !from.src) return Promise.resolve();
+    const target = (!bubble.hidden ? bubble : fab).getBoundingClientRect();
+    const r = from.rect;
+    if (!r.width || !target.width) return Promise.resolve();
+    const ghost = document.createElement('img');
+    ghost.src = from.src;
+    ghost.className = 'ord-ghost-img';
+    Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    document.body.appendChild(ghost);
+    const dx = target.left + target.width / 2 - (r.left + r.width / 2);
+    const dy = target.top + target.height / 2 - (r.top + r.height / 2);
+    const end = Math.max(0.06, 40 / r.width);
+    const anim = ghost.animate([
+      { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1, borderRadius: '18px' },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - Math.min(220, Math.abs(dy) * 0.35 + 80)}px) scale(${Math.max(end, 0.42)}) rotate(-8deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(6deg)`, opacity: 0.5, borderRadius: '50%' },
+    ], { duration: 720, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' });
+    return anim.finished.then(() => ghost.remove(), () => ghost.remove());
+  }
+  function bump() {
+    if (reduced) return;
+    fab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(0.94)' }, { transform: 'scale(1)' }],
+      { duration: 520, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+  }
+  // Add, then animate: show the button, fly the photo in, bounce, grow into the summary bubble.
+  async function celebrate(doAdd, from) {
+    holdFab = true;
+    if (fab.hidden) fab.hidden = false;
+    const id = (() => { const before = new Set(lines.map(lineKey)); doAdd(); const nl = lines.find((l) => !before.has(lineKey(l))) || [...lines].sort((a, b) => (b.t || 0) - (a.t || 0))[0]; return nl && nl.id; })();
+    fab.classList.add('is-arriving');
+    await fly(from);
+    fab.classList.remove('is-arriving');
+    holdFab = false;
+    renderFab();
+    bump();
+    setTimeout(() => showBubble(id), reduced ? 0 : 160);
+  }
+
+  // ---------- quick-add price pills on item pages ----------
+  function enhanceQuick(box, id) {
+    const it = item(id);
+    if (!it) return;
+    const photo = document.querySelector('.ip__photo img');
+    box.querySelectorAll('.price').forEach((pill) => {
+      const v = pill.classList.contains('price--meal') ? 'm' : 's';
+      const p = v === 'm' ? it.m : it.s;
+      if (p == null) return;
+      let q = 1;
+      const wrap = document.createElement('div');
+      wrap.className = `qa qa--${v}`;
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'qa__main';
+      main.innerHTML = pill.innerHTML;
+      const more = document.createElement('div');
+      more.className = 'qa__more';
+      more.innerHTML = `<div class="qa__inner">
+          <button type="button" class="qa__d" data-d="-1" aria-label="${T.less}" disabled>${icon.minus}</button>
+          <span class="qa__n" aria-label="${T.qtyAria}"><output>1</output></span>
+          <button type="button" class="qa__d" data-d="1" aria-label="${T.more}">${icon.plus}</button>
+          <button type="button" class="qa__add" aria-label="">${icon.bag}<i>+</i></button>
+        </div>`;
+      wrap.append(main, more);
+      pill.replaceWith(wrap);
+      const out = more.querySelector('output');
+      const addBtn = more.querySelector('.qa__add');
+      const label = () => {
+        const txt = T.quickAdd(q, (v === 'm' ? T.meal : T.single).toLowerCase(), money(p * q));
+        main.setAttribute('aria-label', canHover ? txt : `${v === 'm' ? T.meal : T.single} ${money(p)}`);
+        addBtn.setAttribute('aria-label', txt);
+        more.querySelector('[data-d="-1"]').disabled = q <= 1;
+        more.querySelector('[data-d="1"]').disabled = q >= MAX_Q;
+      };
+      const setQ = (nq) => {
+        if (nq === q) return;
+        const dir = nq > q ? 'up' : 'down';
+        q = nq;
+        out.textContent = q;
+        out.classList.remove('roll-up', 'roll-down');
+        void out.offsetWidth;
+        out.classList.add('roll-' + dir);
+        label();
+      };
+      const add = () => {
+        const n = q;
+        const from = photo ? { rect: photo.getBoundingClientRect(), src: photo.currentSrc || photo.src } : null;
+        celebrate(() => addLine({ id, v, q: n, r: [], n: '' }), from);
+        toast(T.addedToast);
+        wrap.classList.add('is-added');
+        setTimeout(() => wrap.classList.remove('is-added'), 600);
+        setQ(1);
+        wrap.classList.remove('is-open');
+      };
+      main.addEventListener('click', () => {
+        if (canHover) add();
+        else { box.querySelectorAll('.qa.is-open').forEach((o) => o !== wrap && o.classList.remove('is-open')); wrap.classList.toggle('is-open'); }
+      });
+      more.addEventListener('click', (e) => {
+        const d = e.target.closest('[data-d]');
+        if (d) { setQ(Math.max(1, Math.min(MAX_Q, q + +d.dataset.d))); return; }
+        if (e.target.closest('.qa__add')) add();
+      });
+      label();
+    });
+    box.classList.add('is-quick');
+  }
+  const quickBox = document.querySelector('.ip__prices');
+  const quickId = document.querySelector('.ip__actions [data-add]')?.dataset.add;
+  if (quickBox && quickId) enhanceQuick(quickBox, quickId);
 
   // ---------- page hooks ----------
   document.addEventListener('click', (e) => {
