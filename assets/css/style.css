@@ -196,6 +196,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .burger__part img { width: 118.1818%; max-width: none; margin-left: -9.0909%; }
 .burger__part[data-part="heel"] { z-index: 1; }
 .burger__part[data-part="cheese2"] { z-index: 2; }
+.js .burger__part[data-part="cheese2"] { opacity: 0; } /* hidden while assembled; main.js fades it in */
 .burger__part[data-part="cheese"] { z-index: 3; }
 .burger__part[data-part="patty2"] { z-index: 4; }
 .burger__part[data-part="club"] { z-index: 5; }

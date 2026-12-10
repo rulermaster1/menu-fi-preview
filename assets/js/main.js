@@ -153,16 +153,18 @@
 
     // A real Big Mac, top to bottom. y and x are fractions of the burger width: [assembled, exploded].
     // x makes the staircase: each layer down steps a little further left.
+    // Assembled y values were set by eye in tools/layer-align.html (2026-12-10), re-centred on the old midpoint.
+    // cheese2 hides behind the bottom cheese tier when assembled and fades in as the burger comes apart.
     const PARTS = {
-      crown:   { y: [-0.40, -1.12], x: 0.33, win: [0.06, 0.32], rot: -5, exitMul: 1.3 },
-      patty1:  { y: [-0.15, -0.76], x: 0.22, win: [0.09, 0.35], rot: 2, exitMul: 1.2 },
-      pickles: { y: [-0.08, -0.43], x: 0.11, win: [0.12, 0.38], rot: -2, exitMul: 1.1 },
-      cheese1: { y: [0.02, -0.31], x: 0.11, win: [0.12, 0.38], rot: -2, exitMul: 1.1, s: 1.12 },
-      club:    { y: [0.04, -0.08], x: 0.0, win: [0.15, 0.41], rot: 2, exitMul: 1.0 },
-      patty2:  { y: [0.21, 0.25], x: -0.11, win: [0.18, 0.43], rot: -2, exitMul: 0.9 },
-      cheese:  { y: [0.35, 0.56], x: -0.22, win: [0.20, 0.45], rot: 3, exitMul: 0.8 },
-      cheese2: { y: [0.40, 0.61], x: -0.22, win: [0.20, 0.45], rot: 3, exitMul: 0.8, s: 1.12 },
-      heel:    { y: [0.49, 0.92], x: -0.33, win: [0.22, 0.47], rot: 4, exitMul: 0.7 },
+      crown:   { y: [-0.278, -1.12], x: 0.33, win: [0.06, 0.32], rot: -5, exitMul: 1.3 },
+      patty1:  { y: [-0.114, -0.76], x: 0.22, win: [0.09, 0.35], rot: 2, exitMul: 1.2 },
+      pickles: { y: [-0.124, -0.43], x: 0.11, win: [0.12, 0.38], rot: -2, exitMul: 1.1 },
+      cheese1: { y: [0.019, -0.31], x: 0.11, win: [0.12, 0.38], rot: -2, exitMul: 1.1, s: 1.12 },
+      club:    { y: [0.047, -0.08], x: 0.0, win: [0.15, 0.41], rot: 2, exitMul: 1.0 },
+      patty2:  { y: [0.206, 0.25], x: -0.11, win: [0.18, 0.43], rot: -2, exitMul: 0.9 },
+      cheese:  { y: [0.248, 0.56], x: -0.22, win: [0.20, 0.45], rot: 3, exitMul: 0.8 },
+      cheese2: { y: [0.248, 0.61], x: -0.22, win: [0.20, 0.45], rot: 3, exitMul: 0.8, s: 1.12, appear: true },
+      heel:    { y: [0.368, 0.92], x: -0.33, win: [0.22, 0.47], rot: 4, exitMul: 0.7 },
     };
     const LABEL_ORDER = ['crown', 'patty1', 'pickles', 'club', 'cheese', 'heel'];
 
@@ -222,7 +224,8 @@
         const x = cfg.x * t * w * (mob ? 0.7 : 1);
         const rot = cfg.rot * t * (1 - exit);
         put(parts[name], 'transform', `translate3d(${r2(x)}px, calc(-50% + ${r2(y)}px), 0) rotate(${r2(rot)}deg) scale(${cfg.s || 1})`);
-        put(parts[name], 'opacity', String(r2(1 - range(p, 0.9, 1))));
+        const fadeIn = cfg.appear ? range(p, cfg.win[0], cfg.win[0] + 0.06) : 1;
+        put(parts[name], 'opacity', String(r2(Math.min(fadeIn, 1 - range(p, 0.9, 1)))));
         pos[name] = { x, y };
       }
 
