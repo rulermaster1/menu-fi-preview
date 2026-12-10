@@ -3,6 +3,13 @@
    Ground: paper (matches the product photography) · Stage: warm ink/crimson
    One accent: arch yellow. Display: Archivo condensed. Serif word: Instrument.
    ========================================================================== */
+/* Self-hosted, subset fonts (SIL Open Font License). Archivo is cut to wdth 62–90, wght 700–900. */
+@font-face { font-family: "Archivo"; src: url(/assets/fonts/archivo.woff2) format("woff2"); font-weight: 700 900; font-stretch: 62% 90%; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(/assets/fonts/inter.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url(/assets/fonts/instrument-serif-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/assets/fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Bungee"; src: url(/assets/fonts/bungee.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+
 html { background: #1c0a07; }
 body { background: #f4ebdd; }
 
@@ -43,7 +50,6 @@ body {
   font: 400 1rem/1.55 var(--sans);
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
@@ -95,6 +101,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 
 /* ---------- nav: blends over the stage, settles on paper ---------- */
+
 .nav {
   position: fixed; inset: 0.9rem 0 auto; z-index: 50;
   width: var(--wrap); margin-inline: auto;
@@ -102,9 +109,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   padding: 0.55rem 0.55rem 0.55rem 1.1rem;
   border-radius: var(--r-chip);
   color: var(--cream);
-  background: rgb(28 10 7 / 0.35);
-  backdrop-filter: blur(14px) saturate(1.3);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  background: rgb(28 10 7 / 0.72);
   box-shadow: inset 0 0 0 1px rgb(251 244 231 / 0.12);
   transition: background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), box-shadow 0.4s, transform 0.5s var(--ease-out);
 }
@@ -181,13 +186,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   translate: -50% -50%; z-index: 2;
   will-change: transform;
 }
-.burger__glow { position: absolute; inset: -30%; background: radial-gradient(closest-side, rgb(255 170 60 / 0.35), transparent 70%); filter: blur(10px); }
+.burger__glow { position: absolute; inset: -30%; background: radial-gradient(closest-side, rgb(255 170 60 / 0.35), transparent 72%); }
 .burger__part {
   position: absolute; left: 0; right: 0; top: 50%;
   will-change: transform;
-  filter: drop-shadow(0 24px 30px rgb(0 0 0 / 0.45));
 }
-.burger__part img { width: 100%; }
+/* The shadow is baked into the layer images (src/optimize_images.py): 1100 px of burger + 100 px
+   padding each side, so the image is 1300/1100 of the part's width and shifted left by 100/1100. */
+.burger__part img { width: 118.1818%; max-width: none; margin-left: -9.0909%; }
 .burger__part[data-part="heel"] { z-index: 1; }
 .burger__part[data-part="cheese2"] { z-index: 2; }
 .burger__part[data-part="cheese"] { z-index: 3; }
@@ -209,7 +215,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .burger__labels i::after { content: ""; display: block; width: 9px; height: 9px; margin: -3.5px 0 0 calc(100% - 4px); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgb(255 188 13 / 0.25); }
 .burger__labels span {
   display: inline-block; margin-left: 0.6rem; padding: 0.6rem 0.95rem; border-radius: 999px;
-  background: rgb(28 10 7 / 0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: rgb(28 10 7 / 0.82);
   box-shadow: inset 0 0 0 1px rgb(255 188 13 / 0.4), 0 10px 24px -12px rgb(0 0 0 / 0.6);
   clip-path: inset(0 100% 0 0 round 999px); will-change: clip-path, transform;
 }
@@ -314,9 +320,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .bar > span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 .reel__note { margin-top: 1.2rem; font-size: 0.82rem; color: rgb(251 244 231 / 0.5); max-width: 22rem; }
 .reel__track { display: flex; gap: 1.75rem; will-change: transform; position: relative; z-index: 1; }
-.reel__card { flex: none; width: clamp(16rem, 25vw, 24rem); transform-origin: bottom center; }
+.reel__card { flex: none; width: clamp(16rem, 25vw, 24rem); transform-origin: bottom center; will-change: transform, opacity; }
 .reel__frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px; background: var(--paper); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8); }
 .reel__frame img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.lite .reel__frame img { will-change: auto; transform: scale(1.06); }
 .deal__badge {
   position: absolute; top: 1rem; left: 1rem;
   padding: 0.5rem 0.8rem; border-radius: var(--r-chip);
@@ -358,8 +365,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   pointer-events: auto; width: max-content; max-width: var(--wrap); margin-inline: auto;
   display: flex; gap: 0.3rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
   padding: 0.35rem; border-radius: 999px;
-  background: rgb(251 244 231 / 0.8);
-  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  background: rgb(251 244 231 / 0.94);
   box-shadow: inset 0 0 0 1px var(--line), 0 16px 34px -20px rgb(36 21 14 / 0.5);
 }
 .chips ul::-webkit-scrollbar { display: none; }
@@ -373,6 +379,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (hover: hover) { .chips a:not(.is-active):hover { background: rgb(36 21 14 / 0.06); } }
 
 .cat { padding: 3.2rem 0 1rem; scroll-margin-top: 9rem; }
+/* Off-screen menu sections skip layout and paint until they come near the screen (~1,500 elements).
+   The sizes are estimates; "auto" remembers the real size once a section has been shown. */
+.cat { content-visibility: auto; contain-intrinsic-size: auto 2000px; }
+.prices { content-visibility: auto; contain-intrinsic-size: auto 1500px; }
+.faq { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+@media (min-width: 768px) { .cat { contain-intrinsic-size: auto 1100px; } .prices { contain-intrinsic-size: auto 900px; } }
 .cat__head { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 0.4rem 2rem; padding-bottom: 1.4rem; margin-bottom: 1.6rem; border-bottom: 1px solid var(--line); }
 .cat__title { font: 900 clamp(2rem, 4.6vw, 3.6rem)/0.9 var(--display); font-stretch: 70%; text-transform: uppercase; letter-spacing: -0.02em; }
 .cat__lead { color: var(--muted); max-width: 52ch; font-size: 0.95rem; }
@@ -502,7 +514,7 @@ td:last-child { font-weight: 700; }
 .foot__links { display: grid; gap: 0.8rem; justify-items: start; align-content: start; }
 .foot__links a:not(.lang) { text-decoration: none; color: var(--cream); }
 .lang--foot { font-family: var(--sans); letter-spacing: -0.01em; font-size: 0.88rem; font-weight: 600; }
-.foot .fine { color: rgb(251 244 231 / 0.45); }
+.foot .fine { color: rgb(251 244 231 / 0.58); }
 .foot__word { margin-top: 3rem; line-height: 0.72; text-align: center; }
 .foot__word span { display: block; font: 900 33vw/0.72 var(--display); font-stretch: 62%; letter-spacing: -0.05em; color: var(--accent); translate: 0 12%; }
 @media (max-width: 767px) { .foot__grid { grid-template-columns: 1fr; } }
@@ -522,4 +534,11 @@ td:last-child { font-weight: 700; }
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
   .hero__hint span { animation: none; }
   *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+/* Frosted glass (backdrop-filter) is expensive on phones, especially Firefox: desktop + mouse only. */
+@media (hover: hover) and (pointer: fine) {
+  .nav { background: rgb(28 10 7 / 0.35); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+  .nav.is-paper { background: rgb(244 235 221 / 0.82); }
+  .chips ul { background: rgb(251 244 231 / 0.8); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); }
 }

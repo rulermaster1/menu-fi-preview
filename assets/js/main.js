@@ -1,4 +1,9 @@
-/* menu.fi — one rAF loop drives every scroll section (Scrolltide engine pattern). */
+/* menu.fi — one rAF loop drives every scroll section (Scrolltide engine pattern).
+   Performance rules (low-end phones, Firefox):
+   - nothing reads layout while scrolling: section boxes are measured once and again only on resize;
+     per frame we read just the scroll position, then write transforms/opacity.
+   - a style is written only when its value changed.
+   - smooth wheel scrolling (Lenis) only on desktops with a mouse; touch keeps native scrolling. */
 (() => {
   'use strict';
 
@@ -8,41 +13,105 @@
   const range = (v, a, b) => clamp((v - a) / (b - a));
   const easeOut = (t) => 1 - (1 - t) ** 3;
   const smooth = (t) => t * t * (3 - 2 * t);
-  const pinProgress = (el) => {
-    const rect = el.getBoundingClientRect();
-    const vh = innerHeight;
-    return { p: clamp(-rect.top / Math.max(1, rect.height - vh)), rect, vh };
+  const r2 = (v) => Math.round(v * 100) / 100;
+  /** Write a style property only when it changed. */
+  const put = (el, k, v) => {
+    const c = el.__c || (el.__c = {});
+    if (c[k] !== v) { c[k] = v; el.style[k] = v; }
   };
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const subs = new Set();
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const nav_ = navigator;
+  const lowEnd = !fine && ((nav_.hardwareConcurrency || 8) <= 6 || (nav_.deviceMemory || 8) <= 4 || nav_.connection?.saveData);
+  if (lowEnd) document.documentElement.classList.add('lite');
+
+  const subs = new Set();      // per-frame renderers: fn(scrollY)
+  const measures = new Set();  // layout readers, run on start and after resize
   let lenis = null;
+  let vw = 0; // measured in the first frame, not while the page is still loading
+  let vh = 0;
+  let dirty = true;
+  let lastY = -1;
+
+  const remeasure = () => {
+    vw = innerWidth;
+    vh = innerHeight;
+    measures.forEach((fn) => fn());
+  };
+  addEventListener('resize', () => { dirty = true; }, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(() => { dirty = true; }).observe(document.body);
+  else addEventListener('load', () => { dirty = true; });
 
   function start() {
-    if (!reduced && window.Lenis) {
-      lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 });
-    }
     const loop = (t) => {
       lenis?.raf(t);
-      subs.forEach((fn) => fn(t));
+      const y = lenis ? lenis.animatedScroll : scrollY;
+      if (dirty) { dirty = false; remeasure(); lastY = -1; }
+      if (y !== lastY) {
+        lastY = y;
+        subs.forEach((fn) => fn(y));
+      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+    if (fine && !reduced) {
+      const sc = document.createElement('script');
+      sc.src = document.documentElement.dataset.lenis;
+      sc.onload = () => {
+        if (!window.Lenis) return;
+        lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 });
+        window.__lenis = lenis; // handy for debugging in the console
+      };
+      document.head.appendChild(sc);
+    }
   }
 
-  /** render(p) only while the section is on screen and only when its progress moved. */
+  /** render(p, box, vh) only while the section is on screen and only when its progress moved. */
   function drive(section, render) {
+    const box = { top: 0, height: 0 };
     let last = -1;
-    subs.add(() => {
-      const { p, rect, vh } = pinProgress(section);
-      if (rect.bottom < 0 || rect.top > vh) return;
+    measures.add(() => {
+      const r = section.getBoundingClientRect();
+      box.top = r.top + scrollY;
+      box.height = r.height;
+      last = -1;
+    });
+    subs.add((y) => {
+      const top = box.top - y;
+      if (top + box.height < 0 || top > vh) return;
+      const p = clamp(-top / Math.max(1, box.height - vh));
       if (Math.abs(p - last) < 0.00005) return;
       last = p;
-      render(p, rect, vh);
+      render(p, box, vh);
     });
+    return box;
   }
 
-  // In-page links glide through Lenis.
+  // In-page links. Menu sections use content-visibility: off-screen ones have estimated heights until
+  // they render, so after a jump the target can move. Land, let nearby sections render, then re-aim.
+  const offsetOf = (el) => -(parseFloat(getComputedStyle(el).scrollMarginTop) || 80);
+  function jumpTo(target, smoothly) {
+    if (target === 0) {
+      if (lenis && smoothly) lenis.scrollTo(0, { duration: 1.4 });
+      else scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    const offset = offsetOf(target);
+    const snap = () => {
+      const top = target.getBoundingClientRect().top + scrollY + offset;
+      if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+      else scrollTo({ top, behavior: 'instant' });
+    };
+    const settle = () => {
+      snap();
+      requestAnimationFrame(() => requestAnimationFrame(snap));
+      setTimeout(snap, 250);
+    };
+    if (lenis && smoothly) lenis.scrollTo(target, { duration: 1.4, offset, onComplete: settle });
+    else settle();
+  }
+
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest('a[href^="#"]');
     if (!a) return;
@@ -50,9 +119,7 @@
     const target = id === '#top' ? 0 : document.querySelector(id);
     if (target == null) return;
     ev.preventDefault();
-    if (lenis) lenis.scrollTo(target, { duration: 1.4, offset: typeof target === 'number' ? 0 : target.classList.contains('cat') ? -150 : -80 });
-    else if (typeof target === 'number') scrollTo({ top: 0 });
-    else target.scrollIntoView();
+    jumpTo(target, true);
     history.replaceState(null, '', id === '#top' ? location.pathname : id);
   });
 
@@ -120,33 +187,33 @@
 
     const mobile = matchMedia('(max-width: 767px)');
 
-    drive(hero, (p, rect, vh) => {
-      const w = burger.offsetWidth;
-      const vw = innerWidth;
+    let w = 0;
+    measures.add(() => { w = burger.offsetWidth; });
+    drive(hero, (p, box, vh) => {
       const mob = mobile.matches;
       // The last viewport of scroll is the hand-off: the paper apron climbs at exactly scroll speed,
       // so the intro (pulled up by -100svh in CSS) rides in on it with no empty frame.
-      const ex0 = 1 - vh / Math.max(1, rect.height - vh);
+      const ex0 = 1 - vh / Math.max(1, box.height - vh);
       const handoff = range(p, ex0, 1);
       const exit = smooth(handoff);
       const fadeOut = 1 - range(p, ex0 - 0.04, ex0 + 0.02);
 
-      sky.style.transform = `translate3d(0, ${lerp(0, -5, p)}vh, 0) scale(${lerp(1.12, 1, easeOut(range(p, 0, 0.6)))})`;
-      word.style.transform = `translate3d(0, ${lerp(0, -10, p) - exit * 18}vh, 0) scale(${lerp(1, 1.08, p)})`;
-      word.style.opacity = String(1 - range(p, 0.3, 0.5));
+      put(sky, 'transform', `translate3d(0, ${r2(lerp(0, -5, p))}vh, 0) scale(${r2(lerp(1.12, 1, easeOut(range(p, 0, 0.6))) * 100) / 100})`);
+      put(word, 'transform', `translate3d(0, ${r2(lerp(0, -10, p) - exit * 18)}vh, 0) scale(${r2(lerp(1, 1.08, p) * 100) / 100})`);
+      put(word, 'opacity', String(r2(1 - range(p, 0.3, 0.5))));
 
       const out = easeOut(range(p, 0.2, 0.36));
-      copy.style.opacity = String(1 - out);
-      copy.style.transform = `translate3d(0, ${-out * 10}vh, 0)`;
-      copy.style.filter = out > 0.01 && out < 0.99 ? `blur(${out * 8}px)` : '';
-      hint.style.opacity = String(1 - range(p, 0.02, 0.08));
+      put(copy, 'opacity', String(r2(1 - out)));
+      put(copy, 'transform', `translate3d(0, ${r2(-out * 10)}vh, 0)`);
+      put(copy, 'visibility', out > 0.995 ? 'hidden' : '');
+      put(hint, 'opacity', String(r2(1 - range(p, 0.02, 0.08))));
 
       // Burger: from beside the copy to a little left of its start, leaving room for the tags (desktop).
       const move = easeOut(range(p, 0.2, 0.46));
       const bx = mob ? 0 : lerp(0, -14, move); // vw
       const by = mob ? lerp(0, -30, move) : 0; // vh
       const sc = lerp(1, mob ? 0.62 : 0.5, easeOut(range(p, 0.06, 0.44)));
-      burger.style.transform = `translate3d(${bx}vw, ${by - exit * 30}vh, 0) scale(${sc})`;
+      put(burger, 'transform', `translate3d(${r2(bx)}vw, ${r2(by - exit * 30)}vh, 0) scale(${r2(sc * 1000) / 1000})`);
 
       const pos = {};
       for (const [name, cfg] of Object.entries(PARTS)) {
@@ -154,43 +221,43 @@
         const y = lerp(cfg.y[0], cfg.y[1], t) * w - exit * vh * 0.9 * cfg.exitMul;
         const x = cfg.x * t * w * (mob ? 0.7 : 1);
         const rot = cfg.rot * t * (1 - exit);
-        parts[name].style.transform = `translate3d(${x}px, calc(-50% + ${y}px), 0) rotate(${rot}deg) scale(${cfg.s || 1})`;
-        parts[name].style.opacity = String(1 - range(p, 0.9, 1));
+        put(parts[name], 'transform', `translate3d(${r2(x)}px, calc(-50% + ${r2(y)}px), 0) rotate(${r2(rot)}deg) scale(${cfg.s || 1})`);
+        put(parts[name], 'opacity', String(r2(1 - range(p, 0.9, 1))));
         pos[name] = { x, y };
       }
 
       // Tags: one after another — the line grows, then the pill slides out from behind it.
-      LABEL_ORDER.forEach((name, i) => {
+      if (!mob) LABEL_ORDER.forEach((name, i) => { // tags are hidden on phones
         const lab = labels[name];
         if (!lab) return;
         const a = 0.3 + i * 0.045;
         const line = easeOut(range(p, a, a + 0.035));
         const pill = easeOut(range(p, a + 0.02, a + 0.07));
         const { x, y } = pos[name];
-        lab.style.opacity = String(Math.min(1, line * 3) * fadeOut);
-        lab.style.transform = `translate3d(${x + lerp(-16, 0, line)}px, calc(-50% + ${y}px), 0)`;
-        lab.children[0].style.transform = `scaleX(${line})`;
-        lab.children[1].style.clipPath = `inset(0 ${(1 - pill) * 100}% 0 0 round 999px)`;
-        lab.children[1].style.transform = `translate3d(${lerp(-14, 0, pill)}px, 0, 0) scale(${lerp(0.92, 1, pill)})`;
+        put(lab, 'opacity', String(r2(Math.min(1, line * 3) * fadeOut)));
+        put(lab, 'transform', `translate3d(${r2(x + lerp(-16, 0, line))}px, calc(-50% + ${r2(y)}px), 0)`);
+        put(lab.children[0], 'transform', `scaleX(${r2(line)})`);
+        put(lab.children[1], 'clipPath', `inset(0 ${r2((1 - pill) * 100)}% 0 0 round 999px)`);
+        put(lab.children[1], 'transform', `translate3d(${r2(lerp(-14, 0, pill))}px, 0, 0) scale(${r2(lerp(0.92, 1, pill))})`);
       });
 
       // BIG then MAC slide in from the left edge of the screen.
       const edge = -(vw * 0.6);
       const tb = easeOut(range(p, 0.34, 0.47));
       const tm = easeOut(range(p, 0.38, 0.52));
-      feat.big.style.opacity = String(Math.min(1, tb * 1.6) * fadeOut);
-      feat.big.style.transform = `translate3d(${lerp(edge, 0, tb)}px, 0, 0) skewX(${lerp(-12, 0, tb)}deg)`;
-      feat.mac.style.opacity = String(Math.min(1, tm * 1.6) * fadeOut);
-      feat.mac.style.transform = `translate3d(${lerp(edge, 0, tm)}px, 0, 0) skewX(${lerp(-12, 0, tm)}deg)`;
+      put(feat.big, 'opacity', String(r2(Math.min(1, tb * 1.6) * fadeOut)));
+      put(feat.big, 'transform', `translate3d(${r2(lerp(edge, 0, tb))}px, 0, 0) skewX(${r2(lerp(-12, 0, tb))}deg)`);
+      put(feat.mac, 'opacity', String(r2(Math.min(1, tm * 1.6) * fadeOut)));
+      put(feat.mac, 'transform', `translate3d(${r2(lerp(edge, 0, tm))}px, 0, 0) skewX(${r2(lerp(-12, 0, tm))}deg)`);
       const tp = easeOut(range(p, 0.44, 0.54));
       for (const el of [feat.label, feat.price, feat.single]) {
-        el.style.opacity = String(tp * fadeOut);
-        el.style.transform = `translate3d(0, ${lerp(24, 0, tp)}px, 0)`;
+        put(el, 'opacity', String(r2(tp * fadeOut)));
+        put(el, 'transform', `translate3d(0, ${r2(lerp(24, 0, tp))}px, 0)`);
       }
       if (p >= 0.47 && !counted) { counted = true; countUp(); }
       if (p < 0.42 && counted) { counted = false; cancelAnimationFrame(countRaf); feat.num.textContent = fmt(0); }
 
-      apron.style.transform = `translate3d(0, ${-handoff * vh}px, 0)`;
+      put(apron, 'transform', `translate3d(0, ${r2(-handoff * vh)}px, 0)`);
     });
   }
 
@@ -204,25 +271,35 @@
     const now = reelStage.querySelector('.now');
     let current = -1;
 
+    // Geometry measured once (and on resize): card centres relative to the track, track's resting left edge.
+    let base = 0;
+    let travel = 0;
+    let tx = 0;
+    let centres = [];
+    measures.add(() => {
+      base = track.getBoundingClientRect().left - tx;
+      travel = Math.max(0, track.offsetLeft + track.scrollWidth - vw * 0.94);
+      centres = cards.map((c) => c.offsetLeft + c.offsetWidth / 2);
+    });
+    const parallax = !reduced && !lowEnd;
+
     drive(reelStage, (p) => {
-      const vw = innerWidth;
       const focus = vw < 768 ? 0.5 : 0.62; // focus line as a fraction of viewport width
       const k = smooth(range(p, 0.04, 0.96));
-      const travel = Math.max(0, track.offsetLeft + track.scrollWidth - vw * 0.94);
-      track.style.transform = `translate3d(${-k * travel}px, 0, 0)`;
+      tx = r2(-k * travel);
+      put(track, 'transform', `translate3d(${tx}px, 0, 0)`);
 
       let nearest = 0;
       let best = Infinity;
-      const rects = cards.map((c) => c.getBoundingClientRect()); // read all, then write
-      rects.forEach((r, i) => {
-        const off = (r.left + r.width / 2 - vw * focus) / vw;
+      centres.forEach((cx, i) => {
+        const off = (base + tx + cx - vw * focus) / vw;
         const a = clamp(Math.abs(off) * 1.6);
-        cards[i].style.opacity = String(1 - a * 0.55);
-        cards[i].style.transform = `scale(${1 - a * 0.07})`;
-        if (!reduced) imgs[i].style.transform = `translate3d(${off * -60}px, 0, 0) scale(1.15)`;
+        put(cards[i], 'opacity', String(r2(1 - a * 0.55)));
+        put(cards[i], 'transform', `scale(${r2((1 - a * 0.07) * 100) / 100})`);
+        if (parallax) put(imgs[i], 'transform', `translate3d(${r2(off * -60)}px, 0, 0) scale(1.15)`);
         if (Math.abs(off) < best) { best = Math.abs(off); nearest = i; }
       });
-      bar.style.transform = `scaleX(${k})`;
+      put(bar, 'transform', `scaleX(${r2(k)})`);
       if (nearest !== current) { current = nearest; now.textContent = String(nearest + 1).padStart(2, '0'); }
     });
   }
@@ -230,16 +307,24 @@
   // ---------- nav: paper once past the hero, hides on fast downward scroll ----------
   const nav = document.querySelector('[data-nav]');
   if (nav && hero) {
-    let lastY = scrollY;
-    subs.add(() => {
-      const y = scrollY;
-      const heroEnd = hero.offsetTop + hero.offsetHeight - innerHeight * 0.6;
-      const reel = reelStage ? [reelStage.offsetTop - 80, reelStage.offsetTop + reelStage.offsetHeight - 80] : [0, 0];
+    let prevY = 0;
+    let heroEnd = 0;
+    let reel = [0, 0];
+    let paper = null;
+    let hidden = false;
+    measures.add(() => {
+      heroEnd = hero.offsetTop + hero.offsetHeight - vh * 0.6;
+      reel = reelStage ? [reelStage.offsetTop - 80, reelStage.offsetTop + reelStage.offsetHeight - 80] : [0, 0];
+    });
+    subs.add((y) => {
       const onDark = y < heroEnd || (y > reel[0] && y < reel[1]);
-      nav.classList.toggle('is-paper', !onDark);
-      const dy = y - lastY;
-      if (Math.abs(dy) > 6) nav.classList.toggle('is-hidden', dy > 0 && y > innerHeight * 1.2 && !onDark);
-      lastY = y;
+      if (paper !== !onDark) { paper = !onDark; nav.classList.toggle('is-paper', paper); }
+      const dy = y - prevY;
+      if (Math.abs(dy) > 6) {
+        const h = dy > 0 && y > vh * 1.2 && !onDark;
+        if (h !== hidden) { hidden = h; nav.classList.toggle('is-hidden', h); }
+      }
+      prevY = y;
     });
   }
 
@@ -287,16 +372,12 @@
   }
 
   start();
-  window.__lenis = lenis; // handy for debugging in the console
 
   // Deep links (#hampurilaiset, #ukk …) from search results or shared URLs: land on the section.
   if (location.hash.length > 1) {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) {
-      const jump = () => {
-        if (lenis) lenis.scrollTo(target, { immediate: true, force: true, offset: target.classList.contains('cat') ? -150 : -80 });
-        else target.scrollIntoView();
-      };
+      const jump = () => jumpTo(target, false);
       requestAnimationFrame(jump);
       addEventListener('load', jump, { once: true }); // again once images have set the layout
     }
