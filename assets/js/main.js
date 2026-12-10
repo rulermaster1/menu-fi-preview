@@ -325,7 +325,11 @@
       const dy = y - prevY;
       if (Math.abs(dy) > 6) {
         const h = dy > 0 && y > vh * 1.2 && !onDark;
-        if (h !== hidden) { hidden = h; nav.classList.toggle('is-hidden', h); }
+        if (h !== hidden) {
+          hidden = h;
+          nav.classList.toggle('is-hidden', h);
+          document.documentElement.classList.toggle('nav-hidden', h); // the category bar moves up with it
+        }
       }
       prevY = y;
     });
@@ -355,23 +359,82 @@
     if (r.top < innerHeight && r.bottom > 0) el.classList.add('is-in');
   }), 2500);
 
-  // ---------- category chips follow the section in view ----------
+  // ---------- category chips: arrows, and the active chip follows the section in view ----------
   const chips = new Map([...document.querySelectorAll('[data-chip]')].map((a) => [a.dataset.chip, a]));
   const chipBar = document.querySelector('.chips ul');
-  if (chips.size && 'IntersectionObserver' in window) {
-    let active = null;
-    const io = new IntersectionObserver((entries) => {
-      for (const en of entries) {
-        if (!en.isIntersecting) continue;
-        const a = chips.get(en.target.id);
-        if (!a || a === active) continue;
-        active?.classList.remove('is-active');
-        a.classList.add('is-active');
-        active = a;
-        chipBar.scrollTo({ left: a.offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' });
+  if (chips.size && chipBar) {
+    const bar = chipBar.parentElement;
+    const list = [...chips.values()];
+    const prevBtn = bar.querySelector('[data-chips-prev]');
+    const nextBtn = bar.querySelector('[data-chips-next]');
+    const PAD = 14;   // breathing room at the bar's edges (it fades out there)
+    const AHEAD = 2;  // chips kept visible beyond the active one, on the side it is moving towards
+    const STEP = 3;   // chips per arrow click
+    const go = (left) => chipBar.scrollTo({ left: Math.max(0, left), behavior: reduced ? 'auto' : 'smooth' });
+
+    const arrows = () => {
+      const max = chipBar.scrollWidth - chipBar.clientWidth;
+      bar.classList.toggle('has-overflow', max > 1);
+      const atStart = chipBar.scrollLeft <= 1;
+      const atEnd = chipBar.scrollLeft >= max - 1;
+      bar.classList.toggle('more-l', !atStart);
+      bar.classList.toggle('more-r', !atEnd);
+      if (prevBtn) prevBtn.disabled = atStart;
+      if (nextBtn) nextBtn.disabled = atEnd;
+    };
+    let arrowRaf = 0;
+    chipBar.addEventListener('scroll', () => { cancelAnimationFrame(arrowRaf); arrowRaf = requestAnimationFrame(arrows); }, { passive: true });
+    addEventListener('resize', arrows, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(arrows).observe(chipBar);
+    arrows();
+
+    // Arrow click: move by a few chips, landing on a chip edge.
+    const step = (dir) => {
+      const sl = chipBar.scrollLeft;
+      const first = Math.max(0, list.findIndex((c) => c.offsetLeft >= sl + PAD - 2));
+      const i = Math.min(list.length - 1, Math.max(0, first + dir * STEP));
+      go(list[i].offsetLeft - PAD);
+    };
+    prevBtn?.addEventListener('click', () => step(-1));
+    nextBtn?.addEventListener('click', () => step(1));
+
+    // Keep the active chip in view with AHEAD neighbours on the side it moved towards. Scrolls only when needed.
+    const reveal = (i, dir) => {
+      const a = list[i];
+      const view = chipBar.clientWidth;
+      const sl = chipBar.scrollLeft;
+      let left = sl;
+      if (dir >= 0) {
+        const lead = list[Math.min(list.length - 1, i + AHEAD)];
+        const right = lead.offsetLeft + lead.offsetWidth + PAD;
+        if (right > left + view) left = right - view;
+        if (a.offsetLeft - PAD < left) left = a.offsetLeft - PAD;
+      } else {
+        const lead = list[Math.max(0, i - AHEAD)];
+        if (lead.offsetLeft - PAD < left) left = lead.offsetLeft - PAD;
+        const right = a.offsetLeft + a.offsetWidth + PAD;
+        if (right > left + view) left = right - view;
       }
-    }, { rootMargin: '-35% 0px -60% 0px' });
-    document.querySelectorAll('.cat').forEach((s) => io.observe(s));
+      if (Math.abs(left - sl) > 1) go(left);
+    };
+
+    if ('IntersectionObserver' in window) {
+      let active = -1;
+      const io = new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          if (!en.isIntersecting) continue;
+          const a = chips.get(en.target.id);
+          const i = list.indexOf(a);
+          if (i < 0 || i === active) continue;
+          const dir = active < 0 ? 1 : Math.sign(i - active);
+          list[active]?.classList.remove('is-active');
+          a.classList.add('is-active');
+          active = i;
+          reveal(i, dir);
+        }
+      }, { rootMargin: '-35% 0px -60% 0px' });
+      document.querySelectorAll('.cat').forEach((sec) => io.observe(sec));
+    }
   }
 
   start();
