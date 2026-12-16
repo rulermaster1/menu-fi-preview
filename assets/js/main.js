@@ -1,4 +1,4 @@
-/* menu.fi — one rAF loop drives every scroll section (Scrolltide engine pattern).
+/* Ravintolamenu — one rAF loop drives every scroll section (Scrolltide engine pattern).
    Performance rules (low-end phones, Firefox):
    - nothing reads layout while scrolling: section boxes are measured once and again only on resize;
      per frame we read just the scroll position, then write transforms/opacity.

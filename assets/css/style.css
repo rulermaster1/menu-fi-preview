@@ -1142,3 +1142,8 @@ td:last-child { font-weight: 700; }
 .cat-links a { display: inline-flex; padding: 0.4rem 0.75rem; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); text-decoration: none; color: var(--text); font-size: 0.85rem; font-weight: 500; background: #fffaf2; }
 @media (hover: hover) { .cat-links a:hover { background: var(--accent); box-shadow: none; } }
 @media (max-width: 520px) { .quick__links .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* Landing headline "McDonald's Menu" in normal capitalisation (2026-12-16) */
+.hc__copy .hero__title { text-transform: none; letter-spacing: -0.035em; }
+.hc__copy .hero__title .hero__month { text-transform: none; letter-spacing: 0.02em; font-size: clamp(0.9rem, 1.5vw, 1.15rem); }
+.hc__copy .hero__title em { margin-left: 0.2em; }
