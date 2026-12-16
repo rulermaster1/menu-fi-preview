@@ -182,7 +182,7 @@
       filter(keep) { markers.forEach((m, s) => (keep(s) ? m.addTo(map) : m.remove())); },
       showMe() {
         if (!me) return;
-        if (!meMarker) meMarker = Lf.circleMarker([me.la, me.lo], { radius: 8, color: '#1c0a07', weight: 3, fillColor: '#3ccf91', fillOpacity: 1 }).addTo(map);
+        if (!meMarker) meMarker = Lf.circleMarker([me.la, me.lo], { radius: 8, color: '#1c0a07', weight: 3, fillColor: '#D4873A', fillOpacity: 1 }).addTo(map);
         if (!focus) {
           const nearest = [...D.places].sort((a, b) => km(me, a) - km(me, b)).slice(0, 3);
           map.fitBounds(Lf.latLngBounds([[me.la, me.lo], ...nearest.map((p) => [p.la, p.lo])]).pad(0.25));
