@@ -898,10 +898,10 @@ td:last-child { font-weight: 700; }
    ========================================================================== */
 .hero.hc { position: relative; height: min(100svh, 1000px); min-height: 560px; overflow: hidden; background: var(--ink); color: var(--cream); display: flex; flex-direction: column; justify-content: flex-end; }
 .hc__slides { position: absolute; inset: 0; }
-.hc__slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 1.4s var(--ease-soft); }
+.hc__slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 1.1s var(--ease-soft); }
 .hc__slide img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); }
 .hc__slide.is-on { opacity: 1; }
-.hc__slide.is-on img { animation: hc-zoom 9s linear forwards; }
+.hc__slide.is-on img { animation: hc-zoom 6.5s linear forwards; }
 @keyframes hc-zoom { from { transform: scale(1.12) translate3d(1.5%, 1%, 0); } to { transform: scale(1.02) translate3d(-1%, -1%, 0); } }
 .hc__slide figcaption { position: absolute; right: max(1.25rem, (100% - 1240px) / 2); top: 6.2rem; z-index: 3; font: 500 0.66rem/1.3 var(--mono); letter-spacing: 0.06em; color: rgb(251 244 231 / 0.75); background: rgb(28 10 7 / 0.45); padding: 0.4rem 0.7rem; border-radius: 999px; max-width: min(28rem, 70vw); }
 .hc__slide figcaption a { color: inherit; }
@@ -1150,3 +1150,7 @@ td:last-child { font-weight: 700; }
 .hc__copy .hero__title em { margin-left: 0.2em; }
 /* "McDonald's Menu": both words in the same display font and colour (2026-12-16) */
 .hc__copy .hero__title em { font: inherit; color: inherit; font-style: normal; letter-spacing: inherit; padding: 0; margin-left: 0.22em; }
+
+/* Add-to-order pills on deal cards (2026-12-16) */
+.deal__adds { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.4rem; }
+.deal__add { margin: 0; }

@@ -151,7 +151,7 @@
       if (img && img.dataset.src) { img.srcset = img.dataset.srcset; img.src = img.dataset.src; delete img.dataset.src; }
     };
     addEventListener('load', () => setTimeout(() => warm(1), 1200), { once: true });
-    const play = () => { clearInterval(timer); if (!reduced) timer = setInterval(() => show(i + 1), 6500); };
+    const play = () => { clearInterval(timer); if (!reduced) timer = setInterval(() => show(i + 1), 4500); };
     document.querySelector('.hc__nav')?.addEventListener('click', (e) => {
       const go = e.target.closest('[data-go]'); const step = e.target.closest('[data-step]');
       if (go) show(+go.dataset.go); else if (step) show(i + +step.dataset.step); else return;

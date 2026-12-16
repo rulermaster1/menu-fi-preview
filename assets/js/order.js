@@ -645,6 +645,11 @@
     if (box && D.items[card.id]) enhanceQuick(box, card.id, card.querySelector('.item__media img'), true);
   });
 
+  // Deal cards on the main page: same pills, photo flies from the deal image.
+  document.querySelectorAll('[data-deal-item]').forEach((box) => {
+    if (D.items[box.dataset.dealItem]) enhanceQuick(box, box.dataset.dealItem, box.closest('.deal')?.querySelector('img'), true);
+  });
+
   // ---------- page hooks ----------
   document.addEventListener('click', (e) => {
     const add = e.target.closest('[data-add]');
