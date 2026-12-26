@@ -12,7 +12,19 @@
     set(k, v) { try { localStorage.setItem('seo-edit-' + k, JSON.stringify(v)); } catch { /* private window */ } },
   };
   let user = store.get('user', null);
-  let queue = store.get('queue', []);
+  // Several people can share a computer: names are remembered here, and everyone has their own list of unsent changes.
+  let names = store.get('names', []);
+  const queueKey = (name) => 'queue:' + name.toLowerCase();
+  const loadQueue = () => (user ? store.get(queueKey(user.name), []) : []);
+  const saveQueue = () => { if (user) store.set(queueKey(user.name), queue); };
+  const savedName = (n) => names.find((x) => x.toLowerCase() === n.toLowerCase()) || n; // "anna" and "Anna" are the same person
+  function remember(n) { if (!names.includes(n)) { names = [...names, n]; store.set('names', names); } }
+  if (user) { // from before names were saved
+    remember(user.name);
+    const old = store.get('queue', null);
+    if (old) { store.set(queueKey(user.name), [...store.get(queueKey(user.name), []), ...old]); localStorage.removeItem('seo-edit-queue'); }
+  }
+  let queue = loadQueue();
   let editing = false;
   let picked = null; // {el, sel}
   let sitePages = null;
@@ -31,7 +43,7 @@
       else if (k in el && k !== 'list') el[k] = v;
       else el.setAttribute(k, v);
     }
-    el.append(...kids.flat().filter((x) => x != null && x !== false));
+    el.append(...kids.flat().filter((x) => x != null && x !== false && x !== 0));
     return el;
   }
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -56,7 +68,7 @@
     // text/plain keeps this a "simple" request, which is what Apps Script web apps can answer across sites
     const r = await fetch(C.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, code: user?.code, name: user?.name, ...data }) });
     const j = await r.json();
-    if (j.denied && user) { user = null; store.set('user', null); setEditing(false); login(); } // link turned off: lock the tools, keep unsent work
+    if (j.denied && user) { setUser(null); login(); } // link turned off: lock the tools, keep unsent work
     if (!j.ok) throw new Error(j.error || 'The sheet did not accept it.');
     return j;
   }
@@ -111,6 +123,7 @@
     const b = (name, label, fn, extra = '') => h('button', { type: 'button', class: (view === name ? 'is-on ' : '') + extra, textContent: label, onclick: () => (view === name ? close() : fn()) });
     bar.replaceChildren(
       h('button', { type: 'button', class: 'main' + (editing ? ' is-on' : ''), 'aria-pressed': String(editing), textContent: editing ? '✎ Editing' : '✎ Edit', title: 'Editing: click anything on the page to change it. Off: links work normally.', onclick: () => setEditing(!editing) }),
+      b('user', `👤 ${short(user.name, 18)}`, userPanel),
       b('seo', 'Title & keywords', seoPanel), b('check', 'Check page', checkPanel), b('new', 'New page', newPanel), b('bulk', 'Bulk', bulkPanel),
       b('pages', 'Pages', pagesPanel), b('sent', 'Sent', sentPanel), b('queue', `My changes (${queue.length})`, queuePanel, queue.length ? 'go' : ''));
   }
@@ -157,14 +170,60 @@
   // right away and remembered in this browser. The Google Sheet checks it on every request, so the page itself holds no secret.
   const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const keyIn = (v) => (String(v).match(/(?:#key=|^\s*)([a-z0-9]{20,64})\s*$/) || [])[1] || '';
+  // Everything that belongs to one person changes together. fromOtherTab: another tab already saved it.
+  function setUser(u, fromOtherTab) {
+    user = u;
+    if (u) remember(u.name);
+    if (!fromOtherTab) store.set('user', u);
+    queue = loadQueue();
+    if (!u) setEditing(false);
+    close();
+    render();
+  }
+  const nameList = (list, onpick) => h('div', { class: 'names' }, list.map((n) => {
+    const k = store.get(queueKey(n), []).length;
+    return h('button', { type: 'button', onclick: () => onpick(n) }, h('b', { textContent: n }), k > 0 && h('span', { textContent: `${k} unsent` }));
+  }));
+  function userPanel() {
+    pick(null);
+    const others = names.filter((n) => n !== user.name);
+    const go = (n) => { setUser({ ...user, name: n }); setEditing(true); say(`Hi ${n}! Changes now go under your name.`); };
+    const other = input('', { placeholder: 'Your name', maxLength: 60 }); const mine = input(user.name, { maxLength: 60 });
+    open('user', user.name, note('Changes you make are sent under this name.'),
+      h('h3', { textContent: 'Someone else using this computer?' }), others.length && nameList(others, go),
+      h('form', { onsubmit: (e) => { e.preventDefault(); const n = clean(other.value); if (!n) return say('Type a name first.', true); go(savedName(n)); } }, field(others.length ? 'Or add a new name' : 'Their name', other), h('button', { class: 'btn primary', textContent: 'Switch' })),
+      h('h3', { textContent: 'Change your name' }),
+      h('form', { onsubmit: (e) => {
+        e.preventDefault();
+        const n = clean(mine.value); const old = user.name;
+        if (!n || n === old) return say('Type the new name first.', true);
+        if (names.some((x) => x !== old && x.toLowerCase() === n.toLowerCase())) return say('Someone here already uses that name. Pick it from the list instead.', true);
+        const moved = queue;
+        localStorage.removeItem('seo-edit-' + queueKey(old));
+        store.set(queueKey(n), moved);
+        names = names.map((x) => (x === old ? n : x));
+        store.set('names', names);
+        setUser({ ...user, name: n });
+        say('Name changed. Requests already sent keep the old name.');
+      } }, field('Name', mine), h('button', { class: 'btn ghost', textContent: 'Change name' })),
+      others.length && h('details', {}, h('summary', { textContent: 'Remove a saved name' }), nameList(others, (n) => {
+        if (store.get(queueKey(n), []).length) return say(`${n} still has unsent changes. Switch to ${n} and send or delete them first.`, true);
+        names = names.filter((x) => x !== n);
+        store.set('names', names);
+        localStorage.removeItem('seo-edit-' + queueKey(n));
+        userPanel();
+      })),
+      h('h3', { textContent: 'Sign out' }), note(`Locks the tools on this computer. You'll need your access link to get back in.${queue.length ? ` Your ${queue.length} unsent change${queue.length === 1 ? ' stays' : 's stay'} saved here.` : ''}`),
+      btn('Sign out', () => { setUser(null); login(); say('Signed out.'); }, 'ghost'));
+  }
   function login(given = '') {
     if (!C.endpoint && !LOCAL) return open('login', 'Edit mode', note("Editing isn't switched on yet."));
-    const name = input(store.get('name', ''), { placeholder: 'Your name', maxLength: 60 });
+    const name = input('', { placeholder: 'Your name', maxLength: 60 });
     const key = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Paste your access link or key' });
     const go = async (e) => {
       e.preventDefault();
       if (!clean(name.value)) return say('Type your name first.', true);
-      user = { name: clean(name.value), code: given || keyIn(key.value) };
+      user = { name: savedName(clean(name.value)), code: given || keyIn(key.value) };
       if (C.endpoint) {
         if (!user.code) { user = null; return say("That doesn't look like an access link.", true); }
         const u = user;
@@ -175,15 +234,14 @@
         } catch { return say("Couldn't reach the sheet. Try again.", true); }
         user = u;
       }
-      store.set('user', user);
-      store.set('name', user.name);
-      close();
+      const first = !names.includes(user.name);
+      setUser(user);
       setEditing(true);
-      if (queue.length) render();
-      help();
+      if (first) help(); else say(`Hi ${user.name}!`);
     };
     open('login', 'Edit mode', note('Suggest changes to the site here. Nothing changes on the live site until the owner approves it.'),
-      h('form', { onsubmit: go }, field('Name', name, 'So we know who asked for what.'), C.endpoint && !given && field('Access link', key, 'You only need it once in this browser.'), h('button', { class: 'btn primary', textContent: 'Start' })));
+      names.length > 0 && h('div', {}, h('h3', { textContent: 'Who are you?' }), nameList(names, (n) => { name.value = n; if (given || !C.endpoint || keyIn(key.value)) name.form.requestSubmit(); else { say(`Now paste your access link, ${n}.`); key.focus(); } })),
+      h('form', { onsubmit: go }, field(names.length ? 'Or type a new name' : 'Name', name, 'So we know who asked for what.'), C.endpoint && !given && field('Access link', key, 'You only need it once in this browser.'), h('button', { class: 'btn primary', textContent: 'Start' })));
     name.focus();
   }
   function help() {
@@ -193,7 +251,8 @@
       h('li', { textContent: 'Use "Title & keywords" for the Google title, description and target keywords.' }),
       h('li', { textContent: 'Press "My changes", look them over and press Send.' })),
     note('Press "✎ Editing" to turn it off when you want to click links and move around. Your unsent changes stay in this browser.'),
-    btn('Got it', close), btn('Sign out', () => { user = null; store.set('user', null); setEditing(false); close(); }, 'ghost'));
+    note('Sharing this computer? Press your name in the bar to switch to someone else or sign out.'),
+    btn('Got it', close));
   }
 
   // ---------- picking things on the page ----------
@@ -274,13 +333,13 @@
       selector: selectorOf(el), heading: headingOf(el), block: short(originalText(el), 1500),
     } : {};
     queue.push({ id: uid(), type, page: PATH, lang: LANG, page_title: document.title, at: new Date().toISOString(), ...at, ...data });
-    store.set('queue', queue);
+    saveQueue();
     render();
     say('Added to My changes.');
     if (done) done(); else close();
     drawBar();
   }
-  function drop(id) { queue = queue.filter((c) => c.id !== id); store.set('queue', queue); render(); drawBar(); }
+  function drop(id) { queue = queue.filter((c) => c.id !== id); saveQueue(); render(); drawBar(); }
 
   // Shows this page's queued changes on the page. Always starts from the untouched page, so undo is exact.
   const before = new Map(); // element -> original HTML
@@ -483,7 +542,7 @@
         const rows = (await read()).filter((r) => r.ok);
         if (!rows.length) return say('No usable rows yet.', true);
         rows.forEach((r) => queue.push({ id: uid(), type: 'meta', page: r.path, lang: r.hit.lang, page_title: r.hit.title, at: new Date().toISOString(), original: `Title: ${r.hit.title}\nDescription: ${r.hit.desc}`, new_title: r.title || '', new_description: r.desc || '', keyword: r.kw || '', reason: 'Bulk' }));
-        store.set('queue', queue);
+        saveQueue();
         say(`${rows.length} added.`);
         queuePanel();
       }));
@@ -520,7 +579,7 @@
         const r = await api('submit', { items });
         const got = new Set(r.saved); // only what the sheet confirmed leaves the list
         queue = queue.filter((c) => !got.has(c.id));
-        store.set('queue', queue);
+        saveQueue();
         render();
         say(`Sent ${got.size}. Thanks!`);
         sentPanel();
@@ -565,5 +624,7 @@
     history.replaceState(null, '', location.pathname + location.search);
     if (key && user) { user.code = key; store.set('user', user); setEditing(true); } else login(key);
   }
-  window.addEventListener('storage', (e) => { if (e.key === 'seo-edit-queue') { queue = store.get('queue', []); render(); drawBar(); } }); // two tabs open
+  window.addEventListener('storage', (e) => { if (user && e.key === 'seo-edit-' + queueKey(user.name)) { queue = loadQueue(); render(); drawBar(); }
+    if (e.key === 'seo-edit-names') names = store.get('names', []);
+    if (e.key === 'seo-edit-user') setUser(store.get('user', null), true); }); // two tabs open
 })();
