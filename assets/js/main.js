@@ -161,7 +161,7 @@
     heroEl.addEventListener('mouseenter', () => clearInterval(timer));
     heroEl.addEventListener('mouseleave', play);
     document.addEventListener('visibilitychange', () => (document.hidden ? clearInterval(timer) : play()));
-    document.querySelector('[data-hero-near]')?.addEventListener('click', () => setTimeout(() => document.querySelector('[data-nearest-btn]')?.click(), 700));
+    document.querySelector('[data-hero-near]')?.addEventListener('click', () => setTimeout(() => document.querySelector('[data-nearest]:not(.has-results) [data-nearest-btn]')?.click(), 700));
     play();
   }
   if (hero && hero.querySelector('.burger')) {

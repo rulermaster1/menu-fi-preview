@@ -28,13 +28,15 @@
       nativeShare: 'Jaa…', whatsapp: 'WhatsApp', sms: 'Tekstiviesti', email: 'Sähköposti', facebook: 'Facebook',
       x: 'X', copyLink: 'Kopioi linkki', fabAria: 'Avaa tilauslista',
       ing: { pickles: 'suolakurkku', onion: 'sipuli', cheese: 'juusto', lettuce: 'salaatti', tomato: 'tomaatti', bacon: 'pekoni', sauce: 'kastike' },
+      noIng: { pickles: 'Ilman suolakurkkua', onion: 'Ilman sipulia', cheese: 'Ilman juustoa', lettuce: 'Ilman salaattia', tomato: 'Ilman tomaattia', bacon: 'Ilman pekonia', sauce: 'Ilman kastiketta' },
+      modsLegend: 'Muokkaa annosta',
       textHead: 'Tilauslista (Ravintolamenu)', textFoot: "Arvio – ei oikea tilaus. Tilaa McDonald's-sovelluksesta tai mcdonalds.com/fi.",
       msgHead: 'Hei! Tässä Mäkkäri-tilaukseni:', msgTotal: (t) => `Yhteensä noin ${t}.`, msgLink: 'Lista ja hinnat:',
       itemMsg: (n, p) => `Katso tämä: ${n}${p ? ' – ' + p : ''}`,
       kcal: 'kcal', mealSuffix: 'ateria',
       quickAdd: (n, v, p) => `Lisää ${n} × ${v} (${p}) tilauslistaan`, recent: 'Tilauslista',
       moreN: (n) => `+${n} muuta`, viewFull: 'Näytä koko tilaus', qtyAria: 'Määrä',
-      addShort: 'Lisää tilaukseen', addedShort: 'Lisätty!',
+      addShort: 'Lisää tilaukseen', addCompact: 'Tilaukseen', addedShort: 'Lisätty!',
     },
     en: {
       order: 'Order list', shared: 'Shared order list', empty: 'Your order list is empty. Add items from the menu with the + button.',
@@ -52,13 +54,15 @@
       nativeShare: 'Share…', whatsapp: 'WhatsApp', sms: 'Text message', email: 'Email', facebook: 'Facebook',
       x: 'X', copyLink: 'Copy link', fabAria: 'Open order list',
       ing: { pickles: 'pickles', onion: 'onion', cheese: 'cheese', lettuce: 'lettuce', tomato: 'tomato', bacon: 'bacon', sauce: 'sauce' },
+      noIng: { pickles: 'No pickles', onion: 'No onion', cheese: 'No cheese', lettuce: 'No lettuce', tomato: 'No tomato', bacon: 'No bacon', sauce: 'No sauce' },
+      modsLegend: 'Customise',
       textHead: 'Order list (Ravintolamenu)', textFoot: "Estimate – not a real order. Order in the McDonald's app or at mcdonalds.com/fi.",
       msgHead: "Hi! Here's my McDonald's order:", msgTotal: (t) => `About ${t} in total.`, msgLink: 'List and prices:',
       itemMsg: (n, p) => `Check this out: ${n}${p ? ' – ' + p : ''}`,
       kcal: 'kcal', mealSuffix: 'meal',
       quickAdd: (n, v, p) => `Add ${n} × ${v} (${p}) to order list`, recent: 'Order list',
       moreN: (n) => `+${n} more`, viewFull: 'View full order', qtyAria: 'Quantity',
-      addShort: 'Add to order', addedShort: 'Added!',
+      addShort: 'Add to order', addCompact: 'Add to order', addedShort: 'Added!',
     },
   }[lang];
 
@@ -266,8 +270,8 @@
           <div class="ord-step"><button type="button" data-q="-1" aria-label="${T.less}" ${st.q <= 1 ? 'disabled' : ''}>${icon.minus}</button>
           <output aria-live="polite">${st.q}</output>
           <button type="button" data-q="1" aria-label="${T.more}" ${st.q >= MAX_Q ? 'disabled' : ''}>${icon.plus}</button></div></div>
-        ${it.o ? `<fieldset class="ord-mods"><legend>${T.without}</legend>${it.o.map((o) => `
-          <label class="ord-chip"><input type="checkbox" value="${o}" ${st.r.has(o) ? 'checked' : ''}><span>${esc(T.ing[o])}</span></label>`).join('')}</fieldset>` : ''}
+        ${it.o ? `<fieldset class="ord-mods"><legend class="sr-only">${T.modsLegend}</legend>${it.o.map((o) => `
+          <label class="ord-chip"><input type="checkbox" value="${o}" ${st.r.has(o) ? 'checked' : ''}><span>${esc(T.noIng[o] || T.without + ' ' + T.ing[o])}</span></label>`).join('')}</fieldset>` : ''}
         <label class="ord-note"><span>${T.note}</span><input type="text" maxlength="80" placeholder="${esc(T.notePh)}" value="${esc(st.n)}"></label>
         <button class="ord-primary" type="button" data-commit>${editing ? T.update : T.add} · ${lineTotal}</button>
         ${editing ? `<button class="ord-ghost ord-danger" type="button" data-delete>${T.remove}</button>` : ''}
@@ -558,6 +562,11 @@
     setTimeout(() => showBubble(id), reduced ? 0 : 160);
   }
 
+  // Last input was the keyboard? Then keep a focused pill open; after mouse/touch input, let it close.
+  let usingKeys = false;
+  addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) usingKeys = true; }, true);
+  addEventListener('pointerdown', () => { usingKeys = false; }, true);
+
   // ---------- quick-add price pills on item pages ----------
   // The pill keeps its size: on hover (or a tap on touch screens) the label + price slide out and
   // "Add to order" + a counter slide in.
@@ -572,14 +581,16 @@
       const wrap = document.createElement('div');
       wrap.className = `qa qa--${v}${compact ? ' qa--compact' : ''}`;
       wrap.innerHTML = `
-        <button type="button" class="qa__face qa__face--price">${pill.innerHTML}</button>
-        <div class="qa__face qa__face--add">
-          <button type="button" class="qa__go">${icon.bag}<span>${T.addShort}</span></button>
-          <span class="qa__step">
-            <button type="button" class="qa__d" data-d="-1" aria-label="${T.less}" disabled>${icon.minus}</button>
-            <span class="qa__n"><output aria-label="${T.qtyAria}">1</output></span>
-            <button type="button" class="qa__d" data-d="1" aria-label="${T.more}">${icon.plus}</button>
-          </span>
+        <div class="qa__tray" role="group" aria-label="${T.qtyAria}">
+          <button type="button" class="qa__d" data-d="-1" aria-label="${T.less}" disabled>${icon.minus}</button>
+          <span class="qa__n"><output aria-label="${T.qtyAria}">1</output></span>
+          <button type="button" class="qa__d" data-d="1" aria-label="${T.more}">${icon.plus}</button>
+        </div>
+        <div class="qa__pill">
+          <button type="button" class="qa__face qa__face--price">${pill.innerHTML}</button>
+          <div class="qa__face qa__face--add">
+            <button type="button" class="qa__go">${icon.bag}<span>${compact ? T.addCompact : T.addShort}</span></button>
+          </div>
         </div>`;
       pill.replaceWith(wrap);
       const face = wrap.querySelector('.qa__face--price');
@@ -608,7 +619,7 @@
         celebrate(() => addLine({ id, v, q: n, r: [], n: '' }), from);
         wrap.classList.add('is-added');
         goText.textContent = T.addedShort;
-        setTimeout(() => { wrap.classList.remove('is-added'); goText.textContent = T.addShort; setQ(1); }, 1100);
+        setTimeout(() => { wrap.classList.remove('is-added'); goText.textContent = compact ? T.addCompact : T.addShort; setQ(1); }, 1100);
       };
       // Touch screens: tap the price to reveal the add face (desktop reveals it on hover / keyboard focus).
       face.addEventListener('click', () => {
@@ -625,7 +636,13 @@
       let resetT = 0;
       const resetLater = () => { clearTimeout(resetT); resetT = setTimeout(() => { if (!wrap.matches(':hover, :focus-within, .is-open') && !wrap.classList.contains('is-added')) setQ(1); }, 450); };
       wrap.__reset = resetLater;
-      wrap.addEventListener('mouseleave', resetLater);
+      // Mouse leaves: close it even if a −/+ button still has focus from the click (keyboard focus keeps it open).
+      wrap.addEventListener('mouseleave', () => {
+        const a = document.activeElement;
+        if (a && wrap.contains(a) && !usingKeys) a.blur();
+        wrap.classList.remove('is-open');
+        resetLater();
+      });
       wrap.addEventListener('focusout', resetLater);
       label();
     });

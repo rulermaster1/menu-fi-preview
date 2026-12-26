@@ -11,10 +11,10 @@
   const T = {
     fi: { open: 'Auki nyt', closes: 'sulkeutuu', closed: 'Suljettu', opens: 'avautuu', opensDay: (d, t) => `avautuu ${d} ${t}`, unknown: 'Aukioloajat: katso virallinen ravintolahaku',
       km: 'km', away: 'päässä', locating: 'Haetaan sijaintia…', denied: 'Sijaintia ei saatu. Salli sijainti selaimessa tai hae kaupungilla.', page: 'Ravintolan sivu', route: 'Reittiohjeet',
-      days: ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'], today: 'tänään', tomorrow: 'huomenna', near: 'Lähimmät ravintolat', noResults: 'Ei osumia.' },
+      days: ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'], today: 'tänään', tomorrow: 'huomenna', near: 'Lähimmät ravintolat', noResults: 'Ei osumia.', all: 'Näytä kaikki ravintolat' },
     en: { open: 'Open now', closes: 'closes', closed: 'Closed', opens: 'opens', opensDay: (d, t) => `opens ${d} ${t}`, unknown: 'Hours: see the official restaurant finder',
       km: 'km', away: 'away', locating: 'Finding your location…', denied: "Couldn't get your location. Allow location in the browser or search by city.", page: 'Restaurant page', route: 'Directions',
-      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], today: 'today', tomorrow: 'tomorrow', near: 'Nearest restaurants', noResults: 'No matches.' },
+      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], today: 'today', tomorrow: 'tomorrow', near: 'Nearest restaurants', noResults: 'No matches.', all: 'Show all restaurants' },
   }[lang];
   const bySlug = Object.fromEntries(D.places.map((p) => [p.s, p]));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,14 +91,36 @@
     });
     maps.forEach((m) => m.showMe && m.showMe());
   }
+  // "Near me" is a switch: the second press shows every restaurant again (original order, whole map, no distances).
+  const order = new Map([...document.querySelectorAll('[data-sortable]')].map((ul) => [ul, [...ul.children]]));
+  let nearOn = false;
+  function setNear(on) {
+    nearOn = on;
+    document.querySelectorAll('[data-use-location], [data-nearest-btn]').forEach((b) => {
+      b.dataset.label ||= b.textContent;
+      b.textContent = on ? T.all : b.dataset.label;
+    });
+    if (on) return applyDistances();
+    document.querySelectorAll('[data-dist]').forEach((el) => { el.hidden = true; });
+    order.forEach((lis, ul) => lis.forEach((li) => ul.appendChild(li)));
+    const list = document.querySelector('[data-nearest-list]');
+    if (list) { list.innerHTML = ''; list.closest('[data-nearest]').classList.remove('has-results'); }
+    maps.forEach((m) => m.showAll());
+  }
   document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-use-location], [data-distance]');
+    const btn = e.target.closest('[data-use-location], [data-nearest-btn], [data-distance]');
     if (!btn) return;
+    const single = btn.matches('[data-distance]'); // restaurant page: only shows the distance, nothing to switch back
+    if (!single && nearOn) { setNear(false); return; }
     const label = btn.textContent;
     btn.textContent = T.locating;
     btn.disabled = true;
-    try { await locate(); applyDistances(); } catch { alertBox(btn, T.denied); }
-    btn.textContent = label;
+    try {
+      await locate();
+      btn.textContent = label;
+      btn.parentElement.querySelector('.pl-geo-msg')?.remove();
+      if (single) applyDistances(); else { fillNearest(); setNear(true); }
+    } catch { btn.textContent = label; alertBox(btn, T.denied); }
     btn.disabled = false;
   });
   function alertBox(near, msg) {
@@ -175,7 +197,8 @@
       markers.set(p.s, m);
     });
     if (focus) map.setView([focus.la, focus.lo], 14);
-    else map.fitBounds(Lf.latLngBounds(list.map((p) => [p.la, p.lo])).pad(0.08));
+    const all = () => map.fitBounds(Lf.latLngBounds(list.map((p) => [p.la, p.lo])).pad(0.08));
+    if (!focus) all();
     map.on('focus click', () => map.scrollWheelZoom.enable());
     let meMarker = null;
     const api = {
@@ -188,9 +211,15 @@
           map.fitBounds(Lf.latLngBounds([[me.la, me.lo], ...nearest.map((p) => [p.la, p.lo])]).pad(0.25));
         }
       },
+      showAll() {
+        meMarker?.remove();
+        meMarker = null;
+        map.closePopup();
+        if (!focus) all();
+      },
     };
     maps.push(api);
-    if (me) api.showMe();
+    if (me && (nearOn || focus)) api.showMe();
     // Hovering a card highlights its marker
     document.querySelectorAll('[data-place]').forEach((li) => li.addEventListener('mouseenter', () => markers.get(li.dataset.place)?.openPopup()));
   }
@@ -199,26 +228,16 @@
   }, { rootMargin: '300px 0px' }) : null;
   document.querySelectorAll('[data-map]').forEach((el) => (io ? io.observe(el) : initMap(el)));
 
-  // ---------- main page: nearest restaurants widget ----------
-  const near = document.querySelector('[data-nearest]');
-  if (near) {
-    near.addEventListener('click', async (e) => {
-      if (!e.target.closest('[data-nearest-btn]')) return;
-      const btn = e.target.closest('[data-nearest-btn]');
-      const label = btn.textContent;
-      btn.textContent = T.locating;
-      try {
-        await locate();
-        const list = [...D.places].sort((a, b) => km(me, a) - km(me, b)).slice(0, 4);
-        near.querySelector('[data-nearest-list]').innerHTML = list.map((p) => {
-          const st = status(p);
-          return `<li><a href="${esc(ROOT + p.u[lang])}"><b>McDonald's ${esc(p.n)}</b><span>${esc(p.a)}, ${esc(p.c)}</span></a>
-            <em data-state="${st.state}">${esc(st.text)}</em><strong>${fmtKm(km(me, p))}</strong></li>`;
-        }).join('');
-        near.classList.add('has-results');
-        applyDistances();
-      } catch { alertBox(btn, T.denied); }
-      btn.textContent = label;
-    });
+  // ---------- main page: nearest restaurants widget (switched by setNear) ----------
+  function fillNearest() {
+    const near = document.querySelector('[data-nearest]');
+    if (!near) return;
+    const list = [...D.places].sort((a, b) => km(me, a) - km(me, b)).slice(0, 4);
+    near.querySelector('[data-nearest-list]').innerHTML = list.map((p) => {
+      const st = status(p);
+      return `<li><a href="${esc(ROOT + p.u[lang])}"><b>McDonald's ${esc(p.n)}</b><span>${esc(p.a)}, ${esc(p.c)}</span></a>
+        <em data-state="${st.state}">${esc(st.text)}</em><strong>${fmtKm(km(me, p))}</strong></li>`;
+    }).join('');
+    near.classList.add('has-results');
   }
 })();

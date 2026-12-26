@@ -704,11 +704,11 @@ td:last-child { font-weight: 700; }
 .ord-step output { min-width: 2rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ord-step--sm button { width: 2rem; height: 2rem; }
 .ord-step--sm svg { width: 0.95rem; height: 0.95rem; }
-.ord-mods { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ord-mods { border: 0; padding: 0; margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .ord-mods legend { width: 100%; padding: 0; margin-bottom: 0.5rem; font-weight: 600; }
 .ord-chip input { position: absolute; opacity: 0; pointer-events: none; }
 .ord-chip span { display: inline-block; padding: 0.5rem 0.8rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; font-size: 0.88rem; }
-.ord-chip input:checked + span { background: var(--ink); color: var(--cream); box-shadow: none; text-decoration: line-through; text-decoration-color: var(--accent); }
+.ord-chip input:checked + span { background: var(--ink); color: var(--cream); box-shadow: none; }
 .ord-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ord-note { display: grid; gap: 0.4rem; font-weight: 600; }
 .ord-note input { font: inherit; font-weight: 400; padding: 0.7rem 0.9rem; border-radius: 12px; border: 1px solid var(--line); background: #fffaf2; color: var(--text); }
@@ -774,12 +774,25 @@ td:last-child { font-weight: 700; }
    The pill keeps one size. Both faces share one grid cell (so the pill is as wide as the wider face);
    on hover / focus / tap the price face slides out left and the add face slides in from the right. */
 .ip__prices.is-quick { gap: 0.6rem; align-items: center; }
-.qa {
-  position: relative; display: grid; overflow: hidden; border-radius: 999px;
-  background: var(--ink); color: var(--cream); isolation: isolate;
+/* Quick-add: .qa holds state, .qa__pill is the button, .qa__tray (counter) slides up from behind it. */
+.qa { position: relative; display: inline-grid; isolation: isolate; color: var(--cream); }
+.qa--m { color: var(--ink); }
+.qa__pill {
+  position: relative; z-index: 1; display: grid; overflow: hidden; border-radius: 999px;
+  background: var(--ink); color: inherit;
   transition: box-shadow 0.3s var(--ease-out), transform 0.35s var(--ease-pop);
 }
-.qa--m { background: var(--accent); color: var(--ink); }
+.qa--m .qa__pill { background: var(--accent); }
+.qa__tray {
+  position: absolute; z-index: 0; left: 50%; bottom: calc(100% - 0.55rem);
+  display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.25rem 0.35rem 0.6rem;
+  border-radius: 0.75rem 0.75rem 0.35rem 0.35rem; background: var(--ink); color: var(--cream);
+  box-shadow: 0 -6px 18px -10px rgb(36 21 14 / 0.5);
+  transform: translate(-50%, 62%) scale(0.86); opacity: 0; pointer-events: none;
+  transition: transform 0.45s var(--ease-pop), opacity 0.25s var(--ease-out);
+}
+.qa--m .qa__tray { background: var(--accent); color: var(--ink); }
+.qa:is(:hover, :focus-within, .is-open) .qa__tray { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; }
 .qa__face {
   grid-area: 1 / 1; display: flex; align-items: center; gap: 0.5rem; min-width: 0;
   transition: transform 0.5s var(--ease-pop), opacity 0.3s var(--ease-out);
@@ -790,10 +803,11 @@ td:last-child { font-weight: 700; }
 }
 .qa__face--price small { font: 500 0.62rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; }
 .qa__face--price b { font: 800 1.35rem/1 var(--sans); }
-.qa__face--add { justify-content: space-between; padding: 0.3rem 0.3rem 0.3rem 0.35rem; transform: translateX(105%); opacity: 0; pointer-events: none; }
+.qa__face--add { justify-content: center; padding: 0.3rem; transform: translateX(105%); opacity: 0; pointer-events: none; }
 .qa:is(:hover, :focus-within, .is-open) .qa__face--price { transform: translateX(-105%); opacity: 0; pointer-events: none; }
 .qa:is(:hover, :focus-within, .is-open) .qa__face--add { transform: none; opacity: 1; pointer-events: auto; }
-.qa:is(:hover, :focus-within, .is-open) { box-shadow: 0 14px 30px -14px rgb(36 21 14 / 0.55); }
+.qa:is(:hover, :focus-within, .is-open) .qa__pill { box-shadow: 0 14px 30px -14px rgb(36 21 14 / 0.55); }
+.qa__go { width: 100%; justify-content: center; }
 .qa__go {
   display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: 999px; padding: 0.55rem 0.8rem;
   background: rgb(255 255 255 / 0.12); color: inherit; font: 700 0.9rem/1 var(--sans); white-space: nowrap; cursor: pointer;
@@ -803,8 +817,8 @@ td:last-child { font-weight: 700; }
 .qa__go svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .qa__go:hover { background: rgb(255 255 255 / 0.24); } .qa--m .qa__go:hover { background: rgb(28 10 7 / 0.18); } }
 .qa__go:active { transform: scale(0.95); }
-.qa__step { display: inline-flex; align-items: center; gap: 0.1rem; }
-.qa__d { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 50%; cursor: pointer; color: inherit; background: transparent; }
+
+.qa__d { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 0.5rem; cursor: pointer; color: inherit; background: transparent; }
 .qa__d:disabled { opacity: 0.3; cursor: default; }
 @media (hover: hover) { .qa__d:not(:disabled):hover { background: rgb(255 255 255 / 0.16); } .qa--m .qa__d:not(:disabled):hover { background: rgb(28 10 7 / 0.12); } }
 .qa__d svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
@@ -814,7 +828,7 @@ td:last-child { font-weight: 700; }
 .qa__n output.roll-down { animation: qa-roll-down 0.32s var(--ease-pop); }
 @keyframes qa-roll-up { from { transform: translateY(85%); opacity: 0; } }
 @keyframes qa-roll-down { from { transform: translateY(-85%); opacity: 0; } }
-.qa.is-added { animation: qa-pop 0.5s var(--ease-pop); }
+.qa.is-added .qa__pill { animation: qa-pop 0.5s var(--ease-pop); }
 .qa.is-added .qa__go { background: rgb(31 107 24 / 0.9); color: #fff; }
 @keyframes qa-pop { 40% { transform: scale(1.06); } }
 
@@ -832,10 +846,10 @@ td:last-child { font-weight: 700; }
 .qa--compact .qa__face--price { padding: 0.5rem 0.8rem; gap: 0.35rem; }
 .qa--compact .qa__face--price small { font-size: 0.56rem; letter-spacing: 0.06em; }
 .qa--compact .qa__face--price b { font-size: 0.98rem; }
-.qa--compact .qa__face--add { padding: 0.15rem; gap: 0.1rem; }
-.qa--compact .qa__go { padding: 0.4rem; }
-.qa--compact .qa__go span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.qa--compact .qa__go svg { width: 1rem; height: 1rem; }
+.qa--compact .qa__face--add { padding: 0.15rem; }
+.qa--compact .qa__go { padding: 0.4rem 0.6rem; gap: 0.3rem; font-size: 0.78rem; }
+.qa--compact .qa__go svg { width: 0.95rem; height: 0.95rem; }
+.qa--compact .qa__tray { padding: 0.2rem 0.3rem 0.55rem; bottom: calc(100% - 0.5rem); border-radius: 0.65rem 0.65rem 0.3rem 0.3rem; }
 .qa--compact .qa__d { width: 1.7rem; height: 1.7rem; }
 .qa--compact .qa__n { width: 1.3rem; }
 .qa--compact .qa__n output { font-size: 0.9rem; }
@@ -889,7 +903,8 @@ td:last-child { font-weight: 700; }
 .ord-bubble__foot b { font-size: 1.15rem; color: var(--accent); font-variant-numeric: tabular-nums; }
 .ord-bubble .ord-primary { padding: 0.8rem 1rem; }
 @media (prefers-reduced-motion: reduce) {
-  .ord-bubble.is-in, .ord-bubble.is-out, .ord-bubble.is-in > *, .ord-bubble.is-in .ord-bubble__list li, .qa.is-added, .qa__n output { animation: none; }
+  .ord-bubble.is-in, .ord-bubble.is-out, .ord-bubble.is-in > *, .ord-bubble.is-in .ord-bubble__list li, .qa.is-added .qa__pill, .qa__n output { animation: none; }
+  .qa__tray { transition: none; }
   .qa__face { transition: none; }
 }
 
@@ -1154,3 +1169,9 @@ td:last-child { font-weight: 700; }
 /* Add-to-order pills on deal cards (2026-12-16) */
 .deal__adds { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.4rem; }
 .deal__add { margin: 0; }
+
+/* Tiny note: not orderable on Wolt today (2026-12-26). The last price still shows and can be added. */
+.off-note { font: 500 0.62rem/1.2 var(--mono); letter-spacing: 0.03em; color: var(--muted); }
+.item__body { position: relative; }
+.item__body > .off-note { align-self: flex-end; margin: -0.35rem 0 -0.1rem; }
+.ip__prices .off-note { align-self: center; }
