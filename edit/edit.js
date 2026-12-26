@@ -30,7 +30,7 @@
   let sitePages = null;
 
   const TYPES = { text: 'Change text', insert: 'Add new text', remove: 'Remove', link: 'Add link', 'link-edit': 'Change link', 'link-remove': 'Remove link',
-    keyword: 'Add keyword', image: 'Image', comment: 'Comment', meta: 'Title and description', 'new-page': 'New page or post', site: 'Whole site' };
+    keyword: 'Add keyword', image: 'Image', comment: 'Comment', ai: 'AI request', meta: 'Title and description', 'new-page': 'New page or post', site: 'Whole site' };
   const PRICE = /\d+[.,]\d\d\s?€|€\s?\d+[.,]\d\d/;
 
   // ---------- small helpers ----------
@@ -92,6 +92,7 @@
     .seo-hover { outline: 2px dashed #2563eb !important; outline-offset: 3px; }
     .seo-picked { outline: 3px solid #2563eb !important; outline-offset: 3px; }
     .seo-changed { outline: 2px solid #16a34a !important; outline-offset: 3px; }
+    .seo-ai { outline: 3px solid #9333ea !important; outline-offset: 3px; }
     .seo-gone { text-decoration: line-through !important; opacity: .45 !important; }
     seo-insert { display: block; margin: .6em 0; padding: .5em .7em; white-space: pre-wrap; background: #dcfce7; color: #14532d; border-radius: 8px; }
     a.seo-newlink { background: #dcfce7 !important; color: #14532d !important; text-decoration: underline !important; }
@@ -106,6 +107,7 @@
   }
   let view = null;
   function open(name, title, ...body) {
+    if (name !== 'ai') clearAi();
     view = name;
     panel.replaceChildren(
       h('header', {}, h('h2', { textContent: title }), h('button', { class: 'x', type: 'button', 'aria-label': 'Close', textContent: '×', onclick: close })),
@@ -113,7 +115,7 @@
     panel.hidden = false;
     drawBar();
   }
-  function close() { panel.hidden = true; view = null; pick(null); drawBar(); }
+  function close() { clearAi(); panel.hidden = true; view = null; pick(null); drawBar(); }
 
   function drawBar() {
     if (!user) {
@@ -124,7 +126,7 @@
     bar.replaceChildren(
       h('button', { type: 'button', class: 'main' + (editing ? ' is-on' : ''), 'aria-pressed': String(editing), textContent: editing ? '✎ Editing' : '✎ Edit', title: 'Editing: click anything on the page to change it. Off: links work normally.', onclick: () => setEditing(!editing) }),
       b('user', `👤 ${short(user.name, 18)}`, userPanel),
-      b('seo', 'Title & keywords', seoPanel), b('check', 'Check page', checkPanel), b('new', 'New page', newPanel), b('bulk', 'Bulk', bulkPanel),
+      b('ai', '✨ AI', aiPanel), b('seo', 'Title & keywords', seoPanel), b('check', 'Check page', checkPanel), b('new', 'New page', newPanel), b('bulk', 'Bulk', bulkPanel),
       b('pages', 'Pages', pagesPanel), b('sent', 'Sent', sentPanel), b('queue', `My changes (${queue.length})`, queuePanel, queue.length ? 'go' : ''));
   }
 
@@ -292,7 +294,7 @@
     document.documentElement.classList.toggle('seo-on', on);
     // closed accordions would hide text that can be edited
     if (on) document.querySelectorAll('main details:not([open])').forEach((d) => { d.open = true; });
-    if (!on) pick(null);
+    if (!on) { pick(null); if (view === 'ai') close(); }
     drawBar();
   }
   const inside = (e) => e.composedPath().includes(host);
@@ -307,6 +309,7 @@
       const s = getSelection();
       const text = s && !s.isCollapsed ? clean(s.toString()) : '';
       const el = blockOf(text ? s.getRangeAt(0).commonAncestorContainer : e.target);
+      if (view === 'ai') { if (el) toggleAi(el); return; }
       if (!el) { if (text) say('Select text inside one paragraph or heading.', true); return; }
       // headings are shown in capitals by the design: keep the words as they are really written
       const orig = clean(originalText(el)); const i = text ? orig.toLowerCase().indexOf(text.toLowerCase()) : -1;
@@ -353,7 +356,8 @@
     before.forEach((html, el) => { if (el.innerHTML !== html) el.innerHTML = html; el.classList.remove('seo-changed', 'seo-gone'); });
     before.clear();
     document.querySelectorAll('seo-insert').forEach((x) => x.remove());
-    const mine = queue.filter((c) => c.page === PATH && c.selector).map((c) => { let el = null; try { el = document.querySelector(c.selector); } catch { /* old selector */ } return [c, el]; }).filter(([, el]) => el);
+    document.querySelectorAll('[data-seo-ai]').forEach((x) => { x.removeAttribute('data-seo-ai'); x.classList.remove('seo-changed'); });
+    const mine = queue.filter((c) => c.page === PATH && c.selector && c.type !== 'ai').map((c) => { let el = null; try { el = document.querySelector(c.selector); } catch { /* old selector */ } return [c, el]; }).filter(([, el]) => el);
     for (const [c, el] of mine) {
       if (!before.has(el)) before.set(el, el.innerHTML);
       el.classList.add('seo-changed');
@@ -365,6 +369,50 @@
       } else if (c.type === 'insert') el.after(Object.assign(document.createElement('seo-insert'), { textContent: c.proposed }));
       else if (c.type === 'remove' && !c.selected) el.classList.add('seo-gone');
     }
+    for (const c of queue.filter((x) => x.type === 'ai' && x.page === PATH && x.selector)) {
+      for (const q of c.selector.split('\n')) { try { const el = document.querySelector(q); if (el) { el.classList.add('seo-changed'); el.setAttribute('data-seo-ai', ''); } } catch { /* old selector */ } }
+    }
+  }
+
+  // ---------- panel: AI request ----------
+  // Pick any number of things on the page and describe the change in your own words.
+  let chosen = [];
+  let drawChosen = () => {};
+  function clearAi() { chosen.forEach((x) => x.classList.remove('seo-ai')); chosen = []; }
+  function toggleAi(el) {
+    if (chosen.includes(el)) { el.classList.remove('seo-ai'); chosen = chosen.filter((x) => x !== el); }
+    else if (chosen.length >= 20) return say('20 things at most. Pick a wider area instead.', true);
+    else { el.classList.add('seo-ai'); chosen.push(el); }
+    drawChosen();
+  }
+  const describe = (el) => (el.matches('img') ? `Picture: ${el.alt || el.getAttribute('src')}` : short(originalText(el), 160) || el.tagName.toLowerCase());
+  function aiPanel() {
+    pick(null);
+    if (!editing) setEditing(true);
+    const list = h('ul', { class: 'chosen' });
+    const prompt = area('', 7, { placeholder: 'For example: turn these three paragraphs into a comparison table, add the kcal of each burger and link every name to its page' });
+    const reach = select({ 'only here': 'Only what I picked', 'this page': 'This whole page', 'similar pages': 'All pages of this type', 'whole site': 'The whole site' }, 'only here');
+    drawChosen = () => list.replaceChildren(...(chosen.length ? chosen.map((el) => h('li', {}, h('span', { textContent: describe(el) }),
+      h('button', { type: 'button', class: 'btn ghost small', textContent: 'Wider', title: 'Pick the bigger area around it', onclick: () => {
+        const up = el.parentElement;
+        if (!up || up.matches('main, body, header, footer')) return say("That's as wide as it goes. Choose \"This whole page\" below.", true);
+        el.classList.remove('seo-ai');
+        chosen = chosen.filter((x) => x !== el && !up.contains(x));
+        document.querySelectorAll('.seo-ai').forEach((x) => { if (!chosen.includes(x)) x.classList.remove('seo-ai'); });
+        up.classList.add('seo-ai');
+        chosen.push(up);
+        drawChosen();
+      } }), h('button', { type: 'button', class: 'btn ghost small', textContent: 'Remove', onclick: () => toggleAi(el) }))) : [h('li', { textContent: 'Nothing picked yet.' })]));
+    open('ai', 'AI request', note('Click everything on the page this is about, as many things as you like. Click again to unpick. Then write what should change.'),
+      list, field('What should change?', prompt, 'Details help: what, why, and an example or a link if you have one.'), field('Where', reach),
+      btn('Add to my changes', () => {
+        const t = prompt.value.trim();
+        if (!t) return say('Write what should change first.', true);
+        if (!chosen.length && reach.value === 'only here') return say('Click something on the page first, or choose a wider "Where".', true);
+        if (t.length > 5000) return say(`Too long: ${t.length} characters, 5000 at most.`, true);
+        add('ai', { selector: chosen.map(selectorOf).join('\n'), original: chosen.map((el, i) => `${i + 1}. ${describe(el)}`).join('\n'), heading: chosen[0] ? headingOf(chosen[0]) : '', kind: reach.value, proposed: t });
+      }));
+    drawChosen();
   }
 
   // ---------- panel: the clicked element ----------
@@ -565,8 +613,8 @@
   }
 
   // ---------- panel: my changes ----------
-  const summary = (c) => [c.original && c.type !== 'meta' && ['Now', short(c.original, 160)], c.new_title && ['Title', c.new_title], c.new_description && ['Description', c.new_description], c.new_h1 && ['Heading', c.new_h1],
-    c.keyword && ['Keyword', c.keyword], c.more_keywords && ['Other keywords', c.more_keywords.replace(/\n/g, ', ')], c.proposed && ['New', short(c.proposed, 300)], c.link_url && ['Link', `${c.link_text} -> ${c.link_url}${c.link_rel ? ` (${c.link_rel})` : ''}`], c.reason && ['Notes', c.reason]].filter(Boolean);
+  const summary = (c) => [c.original && c.type !== 'meta' && (c.type === 'ai' ? ['Picked', c.original] : ['Now', short(c.original, 160)]), c.new_title && ['Title', c.new_title], c.new_description && ['Description', c.new_description], c.new_h1 && ['Heading', c.new_h1],
+    c.keyword && ['Keyword', c.keyword], c.more_keywords && ['Other keywords', c.more_keywords.replace(/\n/g, ', ')], c.proposed && [c.type === 'ai' ? 'Prompt' : 'New', short(c.proposed, 300)], c.type === 'ai' && ['Where', c.kind], c.link_url && ['Link', `${c.link_text} -> ${c.link_url}${c.link_rel ? ` (${c.link_rel})` : ''}`], c.reason && ['Notes', c.reason]].filter(Boolean);
   const card = (c, ...extra) => h('article', { class: 'card' }, h('h3', { textContent: TYPES[c.type] || c.type }), c.page.startsWith('/') ? h('a', { href: C.base + c.page, textContent: c.page }) : h('span', { textContent: c.page }),
     h('dl', {}, summary(c).flatMap(([k, v]) => [h('dt', { textContent: k }), h('dd', { textContent: v })])), ...extra);
   function queuePanel() {
