@@ -303,6 +303,8 @@
     const imgs = cards.map((c) => c.querySelector('img'));
     const bar = reelStage.querySelector('.bar > span');
     const now = reelStage.querySelector('.now');
+    const intro = reelStage.querySelector('.reel__intro');
+    let veil = null;
     let current = -1;
 
     // Geometry measured once (and on resize): card centres relative to the track, track's resting left edge.
@@ -318,15 +320,19 @@
     const parallax = !reduced && !lowEnd;
 
     drive(reelStage, (p) => {
-      const focus = vw < 768 ? 0.5 : 0.62; // focus line as a fraction of viewport width
       const k = smooth(range(p, 0.04, 0.96));
       tx = r2(-k * travel);
+      // Focus line: on the first card at the start, on the last card at the end.
+      const focus = base + lerp(centres[0], centres[centres.length - 1] - travel, k);
+      // The shade that hides cards behind the heading comes in only once the cards start moving under it.
+      const v = r2(range(-tx, 0, 40));
+      if (v !== veil) { veil = v; intro.style.setProperty('--veil', v); }
       put(track, 'transform', `translate3d(${tx}px, 0, 0)`);
 
       let nearest = 0;
       let best = Infinity;
       centres.forEach((cx, i) => {
-        const off = (base + tx + cx - vw * focus) / vw;
+        const off = (base + tx + cx - focus) / vw;
         const a = clamp(Math.abs(off) * 1.6);
         put(cards[i], 'opacity', String(r2(1 - a * 0.55)));
         put(cards[i], 'transform', `scale(${r2((1 - a * 0.07) * 100) / 100})`);

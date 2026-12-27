@@ -115,6 +115,8 @@
     }
     return { count, sum, list, disc: Math.max(0, list - sum), unpriced };
   }
+  // Total as text. Items without a known price: "12,85 € +", or "price at restaurant" when nothing has a price.
+  const sumText = (t) => (!t.unpriced ? money(t.sum) : t.sum ? money(t.sum) + ' +' : T.priceNa);
   function addLine(nl) {
     const k = lineKey(nl);
     const ex = lines.find((l) => lineKey(l) === k);
@@ -161,7 +163,7 @@
   function orderMessage(ls) {
     const t = totals(ls);
     const rows = ls.map((l) => `• ${l.q}× ${nameOf(l.id)}${l.v === 'm' ? ' ' + T.mealSuffix : ''}${modsText(l) ? ' (' + modsText(l) + ')' : ''}`);
-    return [T.msgHead, ...rows, T.msgTotal(money(t.sum)), `${T.msgLink} ${orderUrl(ls)}`].join('\n');
+    return [T.msgHead, ...rows, t.sum ? T.msgTotal(money(t.sum)) : '', t.unpriced ? T.unpriced(t.unpriced) : '', `${T.msgLink} ${orderUrl(ls)}`].filter(Boolean).join('\n');
   }
   function itemShare(id) {
     const it = item(id);
@@ -233,7 +235,7 @@
   function renderFab() {
     const t = totals(lines);
     fab.hidden = t.count === 0;
-    fab.innerHTML = `${icon.bag}<span class="ord-fab__n">${t.count}</span><span class="ord-fab__t">${money(t.sum)}</span>`;
+    fab.innerHTML = `${icon.bag}<span class="ord-fab__n">${t.count}</span><span class="ord-fab__t">${sumText(t)}</span>`;
   }
 
   // ---------- item sheet ----------
@@ -349,7 +351,7 @@
       ${ls.length ? `<ul class="ord-lines">${ls.map((l, i) => lineHtml(l, i, ro)).join('')}</ul>` : `<p class="ord-empty">${T.empty}</p>`}
       ${ls.length ? `<dl class="ord-sum">
         ${t.disc > 0.004 ? `<div><dt>${T.listPrice}</dt><dd>${money(t.list)}</dd></div><div class="ord-sum__disc"><dt>${T.discounts}</dt><dd>−${money(t.disc)}</dd></div>` : ''}
-        <div class="ord-sum__total"><dt>${T.total}</dt><dd>${money(t.sum)}</dd></div>
+        <div class="ord-sum__total"><dt>${T.total}</dt><dd>${sumText(t)}</dd></div>
         ${t.unpriced ? `<p class="ord-sum__na">${T.unpriced(t.unpriced)}</p>` : ''}
       </dl>` : ''}
       ${ro ? `<div class="ord-actions">
@@ -483,7 +485,7 @@
           <p><b>${linkWrap(l.id, tm(it[lang]), 'ord-name')}</b><span>${variantLabel(l)} · × ${l.q}</span></p>
           <em>${p != null ? money(p * l.q) : '–'}</em></li>`;
       }).join('')}</ul>
-      <div class="ord-bubble__foot"><span>${T.total}</span><b>${money(t.sum)}</b></div>
+      <div class="ord-bubble__foot"><span>${T.total}</span><b>${sumText(t)}</b></div>
       <button class="ord-primary" type="button" data-bfull>${T.viewFull}</button>`;
   }
   let bubblePinned = false; // opened from the order button: stays until closed
@@ -576,7 +578,8 @@
     box.querySelectorAll('.price').forEach((pill) => {
       const v = pill.classList.contains('price--meal') ? 'm' : 's';
       const p = v === 'm' ? it.m : it.s;
-      if (p == null) return;
+      if (p == null && !(v === 'm' && it.s == null)) return; // both missing: a campaign meal without a price
+      const cost = (n) => (p == null ? T.priceNa : money(p * n));
       let q = 1;
       const wrap = document.createElement('div');
       wrap.className = `qa qa--${v}${compact ? ' qa--compact' : ''}`;
@@ -598,8 +601,8 @@
       const goText = go.querySelector('span');
       const out = wrap.querySelector('output');
       const label = () => {
-        go.setAttribute('aria-label', T.quickAdd(q, (v === 'm' ? T.meal : T.single).toLowerCase(), money(p * q)));
-        face.setAttribute('aria-label', `${v === 'm' ? T.meal : T.single} ${money(p)}`);
+        go.setAttribute('aria-label', T.quickAdd(q, (v === 'm' ? T.meal : T.single).toLowerCase(), cost(q)));
+        face.setAttribute('aria-label', p == null ? `${nameOf(id)}, ${T.priceNa}` : `${v === 'm' ? T.meal : T.single} ${money(p)}`);
         wrap.querySelector('[data-d="-1"]').disabled = q <= 1;
         wrap.querySelector('[data-d="1"]').disabled = q >= MAX_Q;
       };

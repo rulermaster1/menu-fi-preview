@@ -313,17 +313,17 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* ---------- deals reel ---------- */
 .reel-stage { height: 420svh; background: var(--ink); color: var(--cream); }
 .reel-stage .stage__pin { background: radial-gradient(120% 80% at 80% 50%, var(--crimson), var(--ink) 70%); }
-.reel { display: flex; align-items: center; }
+.reel { display: flex; align-items: center; padding-top: 4.5rem; } /* room for the floating nav */
 .reel__intro { flex: none; width: clamp(20rem, 30vw, 32rem); padding-left: clamp(1.25rem, 5vw, 6rem); padding-right: 2.5rem; position: relative; z-index: 2; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
-.reel__intro::before { content: ""; position: absolute; inset: 0 -6rem 0 0; z-index: -1; background: linear-gradient(90deg, var(--ink) 0, var(--ink) calc(100% - 7rem), rgb(28 10 7 / 0)); pointer-events: none; }
+.reel__intro::before { content: ""; position: absolute; inset: 0 -6rem 0 0; z-index: -1; background: linear-gradient(90deg, var(--ink) 0, var(--ink) calc(100% - 7rem), rgb(28 10 7 / 0)); pointer-events: none; opacity: var(--veil, 0); }
 .reel__count { margin-top: 2rem; font: 500 0.78rem/1 var(--mono); letter-spacing: 0.12em; color: rgb(251 244 231 / 0.6); display: flex; align-items: center; gap: 0.6rem; font-variant-numeric: tabular-nums; }
 .reel__count .now { color: var(--accent); }
 .bar { display: inline-block; position: relative; width: 8rem; height: 1px; background: rgb(255 255 255 / 0.15); }
 .bar > span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 .reel__note { margin-top: 1.2rem; font-size: 0.82rem; color: rgb(251 244 231 / 0.5); max-width: 22rem; }
 .reel__track { display: flex; gap: 1.75rem; will-change: transform; position: relative; z-index: 1; }
-.reel__card { flex: none; width: clamp(16rem, 25vw, 24rem); transform-origin: bottom center; will-change: transform, opacity; }
-.reel__frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px; background: var(--paper); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8); }
+.reel__card { flex: none; width: max(13rem, min(clamp(16rem, 25vw, 24rem), (100svh - 27rem) * 0.8)); /* photo, text and buttons fit under the nav */ transform-origin: bottom center; will-change: transform, opacity; }
+.reel__frame { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px; background: var(--paper); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8); }
 .reel__frame img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
 .lite .reel__frame img { will-change: auto; transform: scale(1.06); }
 .deal__badge {
@@ -336,6 +336,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .deal figcaption { padding: 1.2rem 0.2rem 0; display: grid; gap: 0.45rem; }
 .deal__idx { font: 500 0.7rem/1 var(--mono); letter-spacing: 0.14em; color: var(--accent); }
 .deal h3 { font: 900 1.7rem/0.95 var(--display); font-stretch: 72%; text-transform: uppercase; letter-spacing: -0.01em; }
+.deal h3 a { color: inherit; text-decoration: none; }
+@media (hover: hover) { .deal:has(a.reel__frame:hover) h3 a, .deal h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; text-decoration-color: var(--accent); } }
 .deal figcaption > p { font-size: 0.92rem; color: rgb(251 244 231 / 0.72); }
 .deal__price { display: flex; align-items: baseline; gap: 0.6rem; font-variant-numeric: tabular-nums; }
 .deal__price b { font: 900 2rem/1 var(--display); font-stretch: 75%; color: var(--accent); }
@@ -1176,6 +1178,9 @@ td:last-child { font-weight: 700; }
 /* Add-to-order pills on deal cards (2026-12-16) */
 .deal__adds { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.4rem; }
 .deal__add { margin: 0; }
+/* Short screens: flatter photos so the whole card, buttons included, stays on screen */
+@media (min-width: 768px) and (max-height: 780px) { .reel__frame { aspect-ratio: 1; } .reel__card { width: clamp(15rem, 21vw, 18rem); } .deal h3 { font-size: 1.4rem; } .deal figcaption { gap: 0.3rem; padding-top: 0.8rem; } .deal figcaption > p { font-size: 0.85rem; } }
+@media (max-width: 767px) and (max-height: 740px) { .reel { padding-top: 4rem; } .reel__intro .section-title { font-size: 1.9rem; } .reel__track { margin-top: 1rem; } .reel__frame { aspect-ratio: 4 / 3; } .deal figcaption { gap: 0.3rem; padding-top: 0.8rem; } }
 
 /* Tiny note: not orderable on Wolt today (2026-12-26). The last price still shows and can be added. */
 .off-note { font: 500 0.62rem/1.2 var(--mono); letter-spacing: 0.03em; color: var(--muted); }
