@@ -9,10 +9,10 @@
   const lang = html.lang === 'en' ? 'en' : 'fi';
   const ROOT = html.dataset.root || '/';
   const T = {
-    fi: { open: 'Auki nyt', closes: 'sulkeutuu', closed: 'Suljettu', opens: 'avautuu', opensDay: (d, t) => `avautuu ${d} ${t}`, unknown: 'Aukioloajat: katso virallinen ravintolahaku',
+    fi: { open: 'Auki nyt', closes: 'sulkeutuu', closed: 'Suljettu', opens: 'avautuu', opensDay: (d, t) => `avautuu ${d} ${t}`, unknown: 'Aukioloajat: katso virallinen ravintolahaku', day: 'Ravintolahaun mukaan auki 24 h, tarkista', odd: 'Pyhäaika, tarkista ajat ravintolasta · normaalisti: ',
       km: 'km', away: 'päässä', locating: 'Haetaan sijaintia…', denied: 'Sijaintia ei saatu. Salli sijainti selaimessa tai hae kaupungilla.', page: 'Ravintolan sivu', route: 'Reittiohjeet',
       days: ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'], today: 'tänään', tomorrow: 'huomenna', near: 'Lähimmät ravintolat', noResults: 'Ei osumia.', all: 'Näytä kaikki ravintolat' },
-    en: { open: 'Open now', closes: 'closes', closed: 'Closed', opens: 'opens', opensDay: (d, t) => `opens ${d} ${t}`, unknown: 'Hours: see the official restaurant finder',
+    en: { open: 'Open now', closes: 'closes', closed: 'Closed', opens: 'opens', opensDay: (d, t) => `opens ${d} ${t}`, unknown: 'Hours: see the official restaurant finder', day: 'Open 24 h per the official finder, check first', odd: 'Holiday, check hours with the restaurant · normally: ',
       km: 'km', away: 'away', locating: 'Finding your location…', denied: "Couldn't get your location. Allow location in the browser or search by city.", page: 'Restaurant page', route: 'Directions',
       days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], today: 'today', tomorrow: 'tomorrow', near: 'Nearest restaurants', noResults: 'No matches.', all: 'Show all restaurants' },
   }[lang];
@@ -28,9 +28,9 @@
   }
   const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   // status: {state: 'open'|'closed'|'unknown', text}
-  function status(p) {
+  function weekStatus(p) {
     const H = p.h;
-    if (!H || !H.some((x) => x && x[1])) return { state: 'unknown', text: T.unknown };
+    if (!H || !H.some((x) => x && x[1])) return { state: 'unknown', text: p.x ? T.day : T.unknown };
     const { day, min } = nowFi();
     // open from today's span, or still open from yesterday's overnight span
     const span = (d) => H[(d + 7) % 7];
@@ -47,6 +47,12 @@
       if (n) return { state: 'closed', text: `${T.closed} · ${T.opensDay(k === 1 ? T.tomorrow : T.days[(day + k) % 7], n[0])}` };
     }
     return { state: 'unknown', text: T.unknown };
+  }
+  // Public holidays and their eves: the weekly hours may not hold, so say so instead of a plain "open now".
+  const isOdd = () => (D.odd || []).includes(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki' }).format(new Date()));
+  function status(p) {
+    const st = weekStatus(p);
+    return st.state !== 'unknown' && isOdd() ? { state: 'unknown', text: T.odd + st.text.charAt(0).toLowerCase() + st.text.slice(1) } : st;
   }
   function paintStatus() {
     document.querySelectorAll('[data-status]').forEach((el) => {

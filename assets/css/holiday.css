@@ -1,0 +1,38 @@
+/* Holiday look, added to pages only while a holiday is on (src/theme.py sets the colours). */
+.hol { display: none; }
+[data-hol] .hol-garland { display: block; position: absolute; inset: 0 0 auto; height: 78px; z-index: 4; pointer-events: none; background: var(--hol-garland) 50% 0 repeat-x; filter: drop-shadow(0 4px 5px rgb(28 10 7 / 0.28)); }
+[data-hol] .nav { transition: background-color 0.4s var(--ease-soft), color 0.4s var(--ease-soft), box-shadow 0.4s, transform 0.5s var(--ease-out), margin-top 0.45s var(--ease-out); }
+[data-hol] .nav.is-top { margin-top: 3.9rem; }
+[data-hol] .ip { padding-top: 10.4rem; }
+[data-hol] .hc__slide figcaption { top: 9.6rem; }
+[data-hol] .hol-fall { display: block; position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.hol-fall i { position: absolute; top: -24px; left: calc(var(--x) * 1%); width: var(--s); height: var(--s); background: var(--hol-fall) 50% / contain no-repeat; opacity: 0.8; animation: hol-fall var(--t) linear var(--d) infinite; }
+@keyframes hol-fall { to { transform: translate3d(var(--dx), 1040px, 0) rotate(420deg); } }
+.hol-fall i:nth-child(1) { --x: 2.1; --s: 8px; --t: 17s; --d: -15s; --dx: -31px; }
+.hol-fall i:nth-child(2) { --x: 7.7; --s: 8px; --t: 17s; --d: -17s; --dx: 4px; }
+.hol-fall i:nth-child(3) { --x: 16.8; --s: 8px; --t: 14s; --d: -16s; --dx: 67px; }
+.hol-fall i:nth-child(4) { --x: 21.3; --s: 10px; --t: 12s; --d: -8s; --dx: -16px; }
+.hol-fall i:nth-child(5) { --x: 29.9; --s: 8px; --t: 15s; --d: -8s; --dx: -21px; }
+.hol-fall i:nth-child(6) { --x: 33.0; --s: 12px; --t: 16s; --d: -2s; --dx: 16px; }
+.hol-fall i:nth-child(7) { --x: 41.3; --s: 10px; --t: 13s; --d: -7s; --dx: 51px; }
+.hol-fall i:nth-child(8) { --x: 46.0; --s: 12px; --t: 11s; --d: -9s; --dx: 9px; }
+.hol-fall i:nth-child(9) { --x: 54.5; --s: 10px; --t: 17s; --d: -13s; --dx: 3px; }
+.hol-fall i:nth-child(10) { --x: 59.1; --s: 10px; --t: 14s; --d: -9s; --dx: -4px; }
+.hol-fall i:nth-child(11) { --x: 66.9; --s: 8px; --t: 12s; --d: -1s; --dx: 48px; }
+.hol-fall i:nth-child(12) { --x: 72.4; --s: 12px; --t: 19s; --d: -17s; --dx: 50px; }
+.hol-fall i:nth-child(13) { --x: 78.9; --s: 10px; --t: 14s; --d: -2s; --dx: 35px; }
+.hol-fall i:nth-child(14) { --x: 86.0; --s: 15px; --t: 15s; --d: -5s; --dx: 21px; }
+.hol-fall i:nth-child(15) { --x: 90.4; --s: 12px; --t: 19s; --d: -6s; --dx: 12px; }
+.hol-fall i:nth-child(16) { --x: 95.3; --s: 8px; --t: 14s; --d: -8s; --dx: -10px; }
+@media (prefers-reduced-motion: reduce) { [data-hol] .hol-fall { display: none; } }
+@media (max-width: 767px) { .hol-fall i:nth-child(even) { display: none; } [data-hol] .hol-garland { height: 62px; background-size: auto 62px; } [data-hol] .nav.is-top { margin-top: 3rem; } [data-hol] .ip { padding-top: 9.4rem; } }
+[data-hol] .hol-band { display: block; background: var(--hol-bg); color: var(--cream); overflow: hidden; }
+.hol-band__in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: clamp(1.5rem, 5vw, 4.5rem); align-items: center; padding-block: clamp(2.4rem, 5vw, 4.2rem); }
+.hol-band--noart .hol-band__in { grid-template-columns: 1fr; }
+.hol-band__p { margin-top: 1.1rem; max-width: 36rem; font-size: 1.05rem; color: rgb(251 244 231 / 0.86); }
+.hol-band__cta { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.hol-band__art { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-card); }
+@media (max-width: 767px) { .hol-band__in { grid-template-columns: 1fr; } .hol-band__art { aspect-ratio: 16 / 11; order: -1; } }
+[data-hol] .hol-note { display: block; margin-bottom: calc(-1 * clamp(1.4rem, 3.5vw, 2.8rem)); }
+.hol-note a { display: inline-block; padding: 0.6rem 1rem; border-radius: 14px; background: var(--hol-bg); color: var(--cream); font: 500 0.9rem/1.35 var(--sans); text-decoration: none; }
+@media (hover: hover) { .hol-note a:hover { color: var(--accent); } }

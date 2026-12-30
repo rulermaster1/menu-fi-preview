@@ -119,10 +119,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .nav__brand em, .foot__brand em { font-style: normal; color: var(--accent); }
 .nav.is-paper .nav__brand em { color: #9A5418; }
 .nav__mark {
-  display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem;
+  display: inline-grid; place-items: center; width: 3.7rem; height: 2.2rem;
   color: var(--accent); background: none; text-transform: none;
 }
-.nav__mark svg { width: 2.2rem; height: 2.2rem; display: block; }
+.nav__mark .logo { width: 100%; height: auto; display: block; }
 .nav__links { display: flex; gap: 0.25rem; }
 .nav__links a { display: block; padding: 0.6rem 0.9rem; border-radius: var(--r-chip); text-decoration: none; font-weight: 500; font-size: 0.92rem; opacity: 0.86; transition: background-color 0.2s, opacity 0.2s; }
 @media (hover: hover) { .nav__links a:hover { opacity: 1; background: rgb(255 255 255 / 0.1); } .nav.is-paper .nav__links a:hover { background: rgb(36 21 14 / 0.06); } }
@@ -362,12 +362,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .menu { padding: clamp(5rem, 10vw, 9rem) 0 4rem; position: relative; }
 .menu__head { display: grid; gap: 1rem; margin-bottom: 2.4rem; }
 .chips {
-  position: sticky; top: 5.2rem; z-index: 20; margin-bottom: 2rem; padding: 0.4rem 0;
+  position: sticky; --chips-top: 5.2rem; top: var(--chips-top); z-index: 20; margin-bottom: 2rem; padding: 0.4rem 0;
   pointer-events: none;
-  transition: transform 0.5s var(--ease-out); /* same speed and curve as the nav, so they move as one */
+  transition: top 0.5s var(--ease-out); /* same speed and curve as the nav, so they move as one */
 }
 /* Nav hidden (fast scroll down): the bar slides up into the nav's place; it comes back down with the nav. */
-html.nav-hidden .chips { transform: translateY(-4.7rem); }
+/* moves the sticky line, not the bar itself: before the bar sticks it must stay below the intro text */
+html.nav-hidden .chips { top: calc(var(--chips-top) - 4.7rem); }
 .chips__bar {
   pointer-events: auto; width: max-content; max-width: var(--wrap); margin-inline: auto;
   display: flex; align-items: center; gap: 0.2rem;
@@ -423,12 +424,11 @@ html.nav-hidden .chips { transform: translateY(-4.7rem); }
 
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 767px) { .grid { grid-template-columns: 1fr 1fr; gap: 0.7rem; } }
-@media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 767px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; } }
 @media (max-width: 767px) {
   .item__body { padding: 0.85rem 0.9rem 0.95rem; gap: 0.4rem; }
   .item__name { font-size: 1rem; }
-  .item__desc { font-size: 0.8rem; -webkit-line-clamp: 2; line-clamp: 2; }
+  .item__desc { font-size: 0.8rem; -webkit-line-clamp: 6; line-clamp: 6; }
   .item__nutri { font-size: 0.6rem; }
   .tag { font-size: 0.56rem; padding: 0.3rem 0.45rem; }
   .price { padding: 0.45rem 0.6rem; gap: 0.35rem; }
@@ -468,9 +468,9 @@ html.nav-hidden .chips { transform: translateY(-4.7rem); }
 .item--feature .item__name { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 900; font-stretch: 72%; text-transform: uppercase; }
 .item__desc {
   font-size: 0.84rem; color: var(--muted); line-height: 1.45;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; line-clamp: 6; overflow: hidden;
 }
-.item--feature .item__desc { -webkit-line-clamp: 4; line-clamp: 4; }
+.item--feature .item__desc { -webkit-line-clamp: 6; line-clamp: 6; }
 .item__nutri {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.5rem;
   font: 500 0.66rem/1.35 var(--mono); letter-spacing: 0.04em; color: var(--muted);
@@ -1061,6 +1061,7 @@ td:last-child { font-weight: 700; }
 .blog__title { font-size: clamp(2.4rem, 5.6vw, 4.8rem); }
 .blog__hero { margin: 0; max-width: 52rem; display: grid; gap: 0.4rem; }
 .blog__hero img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-card); }
+.blog, .ip.blog { grid-template-columns: minmax(0, 1fr); } /* a wide table scrolls inside its own box instead of stretching the text off the phone screen */
 .blog__body { max-width: 46rem; font-size: 1.06rem; line-height: 1.7; }
 .blog__body > * + * { margin-top: 1rem; }
 .blog__body h2 { font: 900 clamp(1.6rem, 3vw, 2.3rem)/1 var(--display); font-stretch: 72%; text-transform: uppercase; margin-top: 2.4rem; }
@@ -1071,6 +1072,7 @@ td:last-child { font-weight: 700; }
 .blog__table { overflow-x: auto; margin: 1.4rem 0; }
 .blog__table table { font-size: 0.95rem; }
 .blog__table th, .blog__table td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+.blog__table td:last-child { white-space: normal; min-width: 8rem; }
 .blog__table td:first-child a { color: #9A5418; }
 .blog__cta { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
@@ -1187,3 +1189,28 @@ td:last-child { font-weight: 700; }
 .item__body { position: relative; }
 .item__body > .off-note { align-self: flex-end; margin: -0.35rem 0 -0.1rem; }
 .ip__prices .off-note { align-self: center; }
+
+/* Phones: one card per row, photo beside the name and text, allergens and prices on the full width below. */
+@media (max-width: 599px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .item--feature { grid-column: auto; grid-row: auto; }
+  .item--photo article { display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto auto; column-gap: 0.95rem; padding: 0.8rem; }
+  .item--photo .item__body { display: contents; }
+  .item--photo .item__media { grid-column: 1; grid-row: 1 / 5; aspect-ratio: 1; align-self: start; border-radius: 18px; }
+  .item--photo .item__body > * { grid-column: 2; margin: 0 0 0.4rem; }
+  .item--photo .item__body > .off-note { grid-row: 1; justify-self: start; }
+  .item--photo .item__body > .tags { grid-row: 2; }
+  .item--photo .item__name { grid-row: 3; font-size: 1.2rem; padding-top: 0.15rem; }
+  .item--photo .item__desc { grid-row: 4; font-size: 0.88rem; display: block; overflow: visible; align-self: start; }
+  .item--photo .item__body > .item__nutri { grid-column: 1 / -1; grid-row: 5; margin: 0.45rem 0 0; font-size: 0.64rem; }
+  .item--photo .item__body > .item__prices { grid-column: 1 / -1; grid-row: 6; margin: 0.35rem 0 0; }
+  .item__prices .add { margin-left: auto; }
+}
+
+/* Printing or saving as PDF (the price list post suggests it): just the content. */
+@media print {
+  .nav, .foot, .hol-garland, .hol-note, .ip__crumbs, .blog__cta, .ord-fab, .ord-bubble, .blog__hero, .blog-grid { display: none !important; }
+  body, html, .ip-body { background: #fff; }
+  .ip { padding-top: 0; }
+  .blog__table { overflow: visible; }
+}

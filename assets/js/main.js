@@ -372,6 +372,13 @@
     });
   }
 
+  // Holiday garland (src/theme.py): the menu bar hangs below it at the top of the page, then slides up.
+  if (nav && nav.classList.contains('is-top')) {
+    const top = () => nav.classList.toggle('is-top', window.scrollY < 50);
+    top();
+    window.addEventListener('scroll', top, { passive: true });
+  }
+
   // ---------- reveals ----------
   const reveals = document.querySelectorAll('[data-reveal]');
   if ('IntersectionObserver' in window) {
